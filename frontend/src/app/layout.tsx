@@ -5,9 +5,7 @@ import { fontVariableClasses } from "./fonts";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { AuthPreviewProvider } from "@/components/providers/AuthPreviewProvider";
 import { StudyProgressPreviewProvider } from "@/components/providers/StudyProgressPreviewProvider";
-import { NoticeBar } from "@/components/layout/NoticeBar";
-import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
+import { SiteChrome } from "@/components/layout/SiteChrome";
 
 export const metadata: Metadata = {
   title: {
@@ -38,10 +36,7 @@ export default function RootLayout({
         <ThemeProvider>
           <AuthPreviewProvider>
             <StudyProgressPreviewProvider>
-              <NoticeBar />
-              <Navbar />
-              <main className="flex-1">{children}</main>
-              <Footer />
+              <SiteChrome>{children}</SiteChrome>
             </StudyProgressPreviewProvider>
           </AuthPreviewProvider>
         </ThemeProvider>
