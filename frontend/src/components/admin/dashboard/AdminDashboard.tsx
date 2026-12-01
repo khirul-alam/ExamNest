@@ -2,6 +2,7 @@
 "use client";
 
 import Link from "next/link";
+import { useMemo } from "react";
 import {
   Activity,
   AlertTriangle,
@@ -14,6 +15,7 @@ import {
   Layers,
   Library,
   ListChecks,
+  Loader2,
   Share2,
   Target,
   TrendingUp,
@@ -21,6 +23,8 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
+import { useAdminContent } from "@/components/admin/AdminContentProvider";
+import { StatusBadge, formatDateTime } from "@/components/admin/shared/ui";
 import {
   getAttentionItems,
   getContentOverview,
@@ -34,66 +38,7 @@ import { toBanglaNumber } from "@/lib/pricing";
 import { weekDays } from "@/lib/study-schedule";
 import { useToday } from "@/lib/useToday";
 
-// ডেটা ফাইল থেকে একবারই হিসাব (ব্যাকএন্ড যুক্ত হলে API থেকে আসবে)
-const overview = getContentOverview();
-const subjectRows = getSubjectContentRows();
-const sharedTopics = getSharedTopics();
-const unplacedTopics = getUnplacedTopics();
-const attention = getAttentionItems();
-
 type Card = { icon: LucideIcon; label: string; value: number; sub: string; color: string };
-
-const contentCards: Card[] = [
-  {
-    icon: Layers,
-    label: "বিষয়",
-    value: overview.subjects.total,
-    sub: `${toBanglaNumber(overview.subjects.withContent)}টিতে শিক্ষার্থীর জন্য কনটেন্ট আছে`,
-    color: "#0d6e4f",
-  },
-  {
-    icon: Library,
-    label: "টপিক (লাইব্রেরি)",
-    value: overview.topics.total,
-    sub: `প্রকাশিত ${toBanglaNumber(overview.topics.published)} · Draft ${toBanglaNumber(overview.topics.draft)} · বন্ধ ${toBanglaNumber(overview.topics.closed)}`,
-    color: "#2563eb",
-  },
-  {
-    icon: Target,
-    label: "MCQ (স্বতন্ত্র)",
-    value: overview.mcq.total,
-    sub: `${toBanglaNumber(overview.mcq.withoutTopic)}টির টপিক লাইব্রেরিতে নেই`,
-    color: "#7c3aed",
-  },
-  {
-    icon: FileText,
-    label: "বিগত পরীক্ষা",
-    value: overview.exams,
-    sub: "প্রতিষ্ঠান → পদ → পরীক্ষা",
-    color: "#dc2626",
-  },
-  {
-    icon: Target,
-    label: "মডেল টেস্ট",
-    value: overview.modelTests,
-    sub: "ডেমো তালিকা",
-    color: "#d97706",
-  },
-  {
-    icon: Globe,
-    label: "কারেন্ট অ্যাফেয়ার্স",
-    value: overview.currentAffairs,
-    sub: "ডেমো আইটেম",
-    color: "#0891b2",
-  },
-  {
-    icon: Briefcase,
-    label: "চাকরির বিজ্ঞপ্তি",
-    value: overview.jobs,
-    sub: "ডেমো বিজ্ঞপ্তি",
-    color: "#be185d",
-  },
-];
 
 // ব্যাকএন্ড ও পেমেন্ট না থাকায় এই তথ্যগুলোর আসল ডাটা নেই; তাই কোনো নমুনা সংখ্যা দেখানো হয় না
 const businessCards: { icon: LucideIcon; label: string }[] = [
@@ -102,12 +47,6 @@ const businessCards: { icon: LucideIcon; label: string }[] = [
   { icon: CreditCard, label: "সক্রিয় সাবস্ক্রিপশন" },
   { icon: TrendingUp, label: "আজকের নিবন্ধন" },
 ];
-
-const statusBadge = {
-  draft: { text: "Draft", className: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300" },
-  published: { text: "প্রকাশিত", className: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" },
-  closed: { text: "বন্ধ", className: "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300" },
-} as const;
 
 function Panel({
   title,
@@ -130,10 +69,87 @@ function Panel({
 }
 
 export function AdminDashboard() {
+  const { ready, state } = useAdminContent();
   const today = useToday();
+
+  // সব সংখ্যা Admin-এর কনটেন্ট স্টোর থেকে হিসাব হয়, তাই বিষয়-অধ্যায়-টপিকে কিছু বদলালে এখানেও বদলায়
+  const data = useMemo(
+    () => ({
+      overview: getContentOverview(state),
+      subjectRows: getSubjectContentRows(state),
+      sharedTopics: getSharedTopics(state),
+      unplacedTopics: getUnplacedTopics(state),
+      attention: getAttentionItems(state),
+      recent: state.history.slice(0, 5),
+    }),
+    [state],
+  );
+
+  if (!ready) {
+    return (
+      <div className="flex justify-center py-24">
+        <Loader2 className="animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  const { overview, subjectRows, sharedTopics, unplacedTopics, attention, recent } = data;
+
   const todayLabel = today
     ? `${weekDays[(today.getDay() + 1) % 7].label}, ${formatBanglaDate(dateKey(today))}`
     : "";
+
+  const contentCards: Card[] = [
+    {
+      icon: Layers,
+      label: "বিষয়",
+      value: overview.subjects.total,
+      sub: `${toBanglaNumber(overview.subjects.withContent)}টিতে শিক্ষার্থীর জন্য কনটেন্ট আছে`,
+      color: "#0d6e4f",
+    },
+    {
+      icon: Library,
+      label: "টপিক (লাইব্রেরি)",
+      value: overview.topics.total,
+      sub: `প্রকাশিত ${toBanglaNumber(overview.topics.published)} · Draft ${toBanglaNumber(overview.topics.draft)} · বন্ধ ${toBanglaNumber(overview.topics.closed)}`,
+      color: "#2563eb",
+    },
+    {
+      icon: Target,
+      label: "MCQ (স্বতন্ত্র)",
+      value: overview.mcq.total,
+      sub: `${toBanglaNumber(overview.mcq.withoutTopic)}টির টপিক লাইব্রেরিতে নেই`,
+      color: "#7c3aed",
+    },
+    {
+      icon: FileText,
+      label: "বিগত পরীক্ষা",
+      value: overview.exams,
+      sub: "প্রতিষ্ঠান → পদ → পরীক্ষা",
+      color: "#dc2626",
+    },
+    {
+      icon: Target,
+      label: "মডেল টেস্ট",
+      value: overview.modelTests,
+      sub: "ডেমো তালিকা",
+      color: "#d97706",
+    },
+    {
+      icon: Globe,
+      label: "কারেন্ট অ্যাফেয়ার্স",
+      value: overview.currentAffairs,
+      sub: "ডেমো আইটেম",
+      color: "#0891b2",
+    },
+    {
+      icon: Briefcase,
+      label: "চাকরির বিজ্ঞপ্তি",
+      value: overview.jobs,
+      sub: "ডেমো বিজ্ঞপ্তি",
+      color: "#be185d",
+    },
+  ];
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
@@ -141,8 +157,9 @@ export function AdminDashboard() {
         <h1 className="font-display text-2xl font-bold">ড্যাশবোর্ড</h1>
         <p className="text-sm text-muted-foreground">{todayLabel}</p>
         <p className="mt-2 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-xs">
-          কনটেন্টের সংখ্যাগুলো ডেমো ডেটা ফাইল থেকে গোনা হচ্ছে। ব্যবহারকারী, আয় ও পেমেন্টের আসল তথ্য
-          ব্যাকএন্ড যুক্ত হলে আসবে, তাই সেখানে কোনো নমুনা সংখ্যা দেখানো হয় না।
+          বিষয়, অধ্যায় ও টপিকের সংখ্যা আপনার Admin-এর কনটেন্ট থেকে হিসাব হচ্ছে। MCQ, পরীক্ষা, কারেন্ট
+          অ্যাফেয়ার্স ও চাকরির সংখ্যা ডেমো ডেটা ফাইল থেকে। ব্যবহারকারী, আয় ও পেমেন্টের আসল তথ্য ব্যাকএন্ড
+          যুক্ত হলে আসবে, তাই সেখানে কোনো নমুনা সংখ্যা দেখানো হয় না।
         </p>
       </div>
 
@@ -248,7 +265,10 @@ export function AdminDashboard() {
                   {subjectRows.map((row) => (
                     <tr key={row.slug} className="border-b border-border last:border-0">
                       <td className="py-2.5 pr-3">
-                        <span className="flex items-center gap-2">
+                        <Link
+                          href={`/admin/subjects/${row.slug}`}
+                          className="flex items-center gap-2 hover:text-primary"
+                        >
                           <span>{row.icon}</span>
                           <span className="font-medium">{row.name}</span>
                           {row.chapters === 0 && (
@@ -256,7 +276,7 @@ export function AdminDashboard() {
                               শীঘ্রই আসছে
                             </span>
                           )}
-                        </span>
+                        </Link>
                       </td>
                       <td className="py-2.5 pr-3 text-center font-mono">
                         {toBanglaNumber(row.chapters)}
@@ -299,29 +319,24 @@ export function AdminDashboard() {
               </p>
             ) : (
               <ul className="space-y-3">
-                {sharedTopics.map(({ topic, subjects }) => {
-                  const badge = statusBadge[topic.status];
-                  return (
-                    <li key={topic.slug} className="rounded-lg bg-muted p-3">
-                      <p className="mb-1.5 flex items-center gap-2 text-sm font-medium">
-                        {topic.name}
-                        <span className={`rounded px-1.5 py-0.5 text-[10px] ${badge.className}`}>
-                          {badge.text}
+                {sharedTopics.map(({ topic, subjects }) => (
+                  <li key={topic.slug} className="rounded-lg bg-muted p-3">
+                    <p className="mb-1.5 flex items-center gap-2 text-sm font-medium">
+                      {topic.name}
+                      <StatusBadge status={topic.status} />
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {subjects.map((name) => (
+                        <span
+                          key={name}
+                          className="rounded-full border border-border bg-card px-2 py-0.5 text-xs"
+                        >
+                          {name}
                         </span>
-                      </p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {subjects.map((name) => (
-                          <span
-                            key={name}
-                            className="rounded-full border border-border bg-card px-2 py-0.5 text-xs"
-                          >
-                            {name}
-                          </span>
-                        ))}
-                      </div>
-                    </li>
-                  );
-                })}
+                      ))}
+                    </div>
+                  </li>
+                ))}
               </ul>
             )}
             <p className="mt-3 text-xs text-muted-foreground">
@@ -337,8 +352,12 @@ export function AdminDashboard() {
             ) : (
               <ul className="space-y-1.5">
                 {unplacedTopics.map((topic) => (
-                  <li key={topic.slug} className="rounded-lg bg-muted px-3 py-2 text-sm">
+                  <li
+                    key={topic.slug}
+                    className="flex items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2 text-sm"
+                  >
                     {topic.name}
+                    <StatusBadge status={topic.status} />
                   </li>
                 ))}
               </ul>
@@ -347,9 +366,22 @@ export function AdminDashboard() {
 
           {/* সাম্প্রতিক কার্যক্রম */}
           <Panel title="সাম্প্রতিক কার্যক্রম" icon={Activity}>
-            <p className="text-sm text-muted-foreground">
-              এখনও কোনো কার্যক্রম নেই। Audit Log ব্যাকএন্ড যুক্ত হলে কে কী বদলেছেন তা এখানে আসবে।
-            </p>
+            {recent.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                এখনও কোনো পরিবর্তন করা হয়নি। বিষয়, অধ্যায় বা টপিকে কিছু বদলালে এখানে আসবে।
+              </p>
+            ) : (
+              <ul className="space-y-2.5">
+                {recent.map((entry) => (
+                  <li key={entry.id} className="text-sm">
+                    <p>{entry.text}</p>
+                    <p className="font-mono text-xs text-muted-foreground">
+                      {formatDateTime(entry.at)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Panel>
         </div>
       </div>

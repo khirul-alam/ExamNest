@@ -1,5 +1,6 @@
 // frontend/src/components/layout/Footer.tsx
 import Link from "next/link";
+import { CurrentYear } from "./CurrentYear";
 
 // ফুটারের লিংকের তালিকা
 const footerLinks = [
@@ -37,7 +38,7 @@ export function Footer() {
         </ul>
       </div>
       <div className="border-t border-border py-3 text-center text-xs text-muted-foreground">
-        © {new Date().getFullYear()} ExamNest. সর্বস্বত্ব সংরক্ষিত।
+        © <CurrentYear /> ExamNest. সর্বস্বত্ব সংরক্ষিত।
       </div>
     </footer>
   );

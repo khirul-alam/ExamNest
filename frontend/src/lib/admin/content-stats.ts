@@ -2,16 +2,112 @@
 import { currentAffairsItems } from "@/lib/current-affairs-data";
 import { modelTests, questionPool } from "@/lib/exam-data";
 import { jobItems } from "@/lib/jobs-data";
-import { pyqExams } from "@/lib/previous-questions-data";
+import { getQuestionSources, pyqExams } from "@/lib/previous-questions-data";
 import { getSubjectModelTest } from "@/lib/subject-model-test";
-import { allSubjects, getTopicPlacements, topicLibrary, type TopicRecord } from "@/lib/subjects-data";
+import { getTopicMcqCount } from "@/lib/subjects-data";
+import type {
+  AdminChapter,
+  AdminContent,
+  AdminPlacement,
+  AdminSubject,
+  AdminTopic,
+} from "./content-store";
 
-// ⚠️ এখানকার সব হিসাব ডেমো ডেটা ফাইল থেকে। ব্যাকএন্ড যুক্ত হলে ডাটাবেজের Count থেকে আসবে।
+// ⚠️ এখানকার সব হিসাব Admin-এর কনটেন্ট স্টোর (ডেমো) থেকে। ব্যাকএন্ড যুক্ত হলে ডাটাবেজের Count থেকে আসবে।
 
-const topicSlugs = new Set(topicLibrary.map((topic) => topic.slug));
+export const liveTopics = (state: AdminContent): AdminTopic[] =>
+  state.topics.filter((t) => !t.deletedAt);
 
-function subjectCount(places: ReturnType<typeof getTopicPlacements>): number {
-  return new Set(places.map((p) => p.subject.slug)).size;
+export type TopicPlace = {
+  placement: AdminPlacement;
+  chapter: AdminChapter;
+  subject: AdminSubject;
+};
+
+// একটি টপিক কোন কোন বিষয়-অধ্যায়ে যুক্ত (শেয়ার্ড হলে একাধিক)
+export function getTopicPlacementsIn(state: AdminContent, topicSlug: string): TopicPlace[] {
+  return state.placements
+    .filter((p) => p.topicSlug === topicSlug)
+    .flatMap((placement) => {
+      const chapter = state.chapters.find((c) => c.slug === placement.chapterSlug);
+      const subject = chapter ? state.subjects.find((s) => s.slug === chapter.subjectSlug) : undefined;
+      return chapter && subject ? [{ placement, chapter, subject }] : [];
+    });
+}
+
+// শিক্ষার্থী দেখবে যদি: বিষয় সক্রিয় ∧ অধ্যায় প্রকাশিত ∧ সংযোগ দৃশ্যমান ∧ টপিক Published
+export function isPlacementVisible(state: AdminContent, placement: AdminPlacement): boolean {
+  const topic = state.topics.find((t) => t.slug === placement.topicSlug);
+  const chapter = state.chapters.find((c) => c.slug === placement.chapterSlug);
+  const subject = chapter ? state.subjects.find((s) => s.slug === chapter.subjectSlug) : undefined;
+
+  return Boolean(
+    topic &&
+      !topic.deletedAt &&
+      topic.status === "published" &&
+      chapter &&
+      chapter.status === "published" &&
+      subject &&
+      subject.active &&
+      placement.visible,
+  );
+}
+
+// একটি বিষয়ে শিক্ষার্থী যে টপিকগুলো দেখে
+export function getVisibleTopicSlugs(state: AdminContent, subjectSlug: string): Set<string> {
+  const chapterSlugs = new Set(
+    state.chapters.filter((c) => c.subjectSlug === subjectSlug).map((c) => c.slug),
+  );
+  return new Set(
+    state.placements
+      .filter((p) => chapterSlugs.has(p.chapterSlug) && isPlacementVisible(state, p))
+      .map((p) => p.topicSlug),
+  );
+}
+
+export type TopicUsage = {
+  places: TopicPlace[];
+  subjectCount: number;
+  mcqCount: number;
+  examCount: number;
+};
+
+// "ব্যবহৃত হচ্ছে" তথ্য: কোন কোন বিষয়ে, কতটি MCQ ও কতটি বিগত পরীক্ষায়
+export function getTopicUsage(state: AdminContent, topicSlug: string): TopicUsage {
+  const places = getTopicPlacementsIn(state, topicSlug);
+  const questions = questionPool.filter((q) => q.topicSlug === topicSlug);
+  const exams = new Set(questions.flatMap((q) => getQuestionSources(q.id).map((s) => s.exam.id)));
+
+  return {
+    places,
+    subjectCount: new Set(places.map((p) => p.subject.slug)).size,
+    mcqCount: getTopicMcqCount(topicSlug),
+    examCount: exams.size,
+  };
+}
+
+export type SubjectAdminStats = {
+  chapters: number;
+  placedTopics: number;
+  visibleTopics: number;
+};
+
+export function getSubjectAdminStats(state: AdminContent, subjectSlug: string): SubjectAdminStats {
+  const chapterSlugs = new Set(
+    state.chapters.filter((c) => c.subjectSlug === subjectSlug).map((c) => c.slug),
+  );
+  const liveSlugs = new Set(liveTopics(state).map((t) => t.slug));
+  const placed = new Set(
+    state.placements
+      .filter((p) => chapterSlugs.has(p.chapterSlug) && liveSlugs.has(p.topicSlug))
+      .map((p) => p.topicSlug),
+  );
+
+  return {
+    chapters: chapterSlugs.size,
+    placedTopics: placed.size,
+    visibleTopics: getVisibleTopicSlugs(state, subjectSlug).size,
+  };
 }
 
 export type ContentOverview = {
@@ -31,21 +127,23 @@ export type ContentOverview = {
   currentAffairs: number;
 };
 
-export function getContentOverview(): ContentOverview {
-  const withPlaces = topicLibrary.map((topic) => ({ topic, places: getTopicPlacements(topic.slug) }));
+export function getContentOverview(state: AdminContent): ContentOverview {
+  const topics = liveTopics(state);
+  const withUsage = topics.map((topic) => ({ topic, usage: getTopicUsage(state, topic.slug) }));
+  const topicSlugs = new Set(topics.map((t) => t.slug));
 
   return {
     subjects: {
-      total: allSubjects.length,
-      withContent: allSubjects.filter((s) => s.chapters.length > 0).length,
+      total: state.subjects.length,
+      withContent: state.subjects.filter((s) => getVisibleTopicSlugs(state, s.slug).size > 0).length,
     },
     topics: {
-      total: topicLibrary.length,
-      published: topicLibrary.filter((t) => t.status === "published").length,
-      draft: topicLibrary.filter((t) => t.status === "draft").length,
-      closed: topicLibrary.filter((t) => t.status === "closed").length,
-      shared: withPlaces.filter((x) => subjectCount(x.places) >= 2).length,
-      unplaced: withPlaces.filter((x) => x.places.length === 0).length,
+      total: topics.length,
+      published: topics.filter((t) => t.status === "published").length,
+      draft: topics.filter((t) => t.status === "draft").length,
+      closed: topics.filter((t) => t.status === "closed").length,
+      shared: withUsage.filter((x) => x.usage.subjectCount >= 2).length,
+      unplaced: withUsage.filter((x) => x.usage.places.length === 0).length,
     },
     mcq: {
       total: questionPool.length,
@@ -73,40 +171,49 @@ export type SubjectContentRow = {
   modelTestReady: boolean;
 };
 
-export function getSubjectContentRows(): SubjectContentRow[] {
-  return allSubjects.map((subject) => {
-    const visibleTopicSlugs = new Set(subject.chapters.flatMap((c) => c.topics.map((t) => t.slug)));
-    return {
-      slug: subject.slug,
-      name: subject.name,
-      icon: subject.icon,
-      color: subject.color,
-      chapters: subject.chapters.length,
-      topics: visibleTopicSlugs.size,
-      mcqViaTopics: questionPool.filter((q) => visibleTopicSlugs.has(q.topicSlug)).length,
-      mcqPrimary: questionPool.filter((q) => q.subjectSlug === subject.slug).length,
-      modelTestReady: getSubjectModelTest(subject.slug).available,
-    };
-  });
+export function getSubjectContentRows(state: AdminContent): SubjectContentRow[] {
+  return [...state.subjects]
+    .sort((a, b) => a.order - b.order)
+    .map((subject) => {
+      const visible = getVisibleTopicSlugs(state, subject.slug);
+      // শিক্ষার্থীর দেখা অধ্যায়: প্রকাশিত এবং অন্তত একটি দৃশ্যমান টপিক আছে
+      const chapters = state.chapters.filter(
+        (c) =>
+          c.subjectSlug === subject.slug &&
+          c.status === "published" &&
+          state.placements.some((p) => p.chapterSlug === c.slug && isPlacementVisible(state, p)),
+      ).length;
+
+      return {
+        slug: subject.slug,
+        name: subject.name,
+        icon: subject.icon,
+        color: subject.color,
+        chapters,
+        topics: visible.size,
+        mcqViaTopics: questionPool.filter((q) => visible.has(q.topicSlug)).length,
+        mcqPrimary: questionPool.filter((q) => q.subjectSlug === subject.slug).length,
+        modelTestReady: getSubjectModelTest(subject.slug).available,
+      };
+    });
 }
 
-export function getSharedTopics(): { topic: TopicRecord; subjects: string[] }[] {
-  return topicLibrary
-    .map((topic) => ({ topic, places: getTopicPlacements(topic.slug) }))
-    .filter((x) => subjectCount(x.places) >= 2)
+export function getSharedTopics(state: AdminContent): { topic: AdminTopic; subjects: string[] }[] {
+  return liveTopics(state)
+    .map((topic) => ({ topic, usage: getTopicUsage(state, topic.slug) }))
+    .filter((x) => x.usage.subjectCount >= 2)
     .map((x) => ({
       topic: x.topic,
-      subjects: Array.from(new Set(x.places.map((p) => p.subject.name))),
+      subjects: Array.from(new Set(x.usage.places.map((p) => p.subject.name))),
     }));
 }
 
-export function getUnplacedTopics(): TopicRecord[] {
-  return topicLibrary.filter((topic) => getTopicPlacements(topic.slug).length === 0);
+export function getUnplacedTopics(state: AdminContent): AdminTopic[] {
+  return liveTopics(state).filter((topic) => getTopicPlacementsIn(state, topic.slug).length === 0);
 }
 
 export type AttentionItem = {
   id: string;
-  // সংখ্যার পরে বসবে, যেমন "৩টি" + label
   label: string;
   count: number;
   tone: "warn" | "info";
@@ -114,8 +221,8 @@ export type AttentionItem = {
 };
 
 // "আজকের কাজ": মনোযোগ দরকার এমন বিষয়, শুধু যেগুলোর সংখ্যা ০-এর বেশি
-export function getAttentionItems(): AttentionItem[] {
-  const overview = getContentOverview();
+export function getAttentionItems(state: AdminContent): AttentionItem[] {
+  const overview = getContentOverview(state);
   const items: AttentionItem[] = [
     {
       id: "unplaced",
