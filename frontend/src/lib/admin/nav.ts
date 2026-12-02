@@ -19,7 +19,6 @@ import {
   Target,
   Trash2,
   TrendingUp,
-  User,
   Users,
   Wallet,
   type LucideIcon,
@@ -97,7 +96,7 @@ export const adminNav: AdminNavGroup[] = [
         href: "/admin/mcq",
         label: "MCQ ভান্ডার",
         icon: Database,
-        step: 11,
+        step: null,
         description: "একটি কেন্দ্রীয় ভান্ডারে সব MCQ। একটি প্রশ্ন একবার তৈরি হয়ে সব জায়গায় যুক্ত হয়।",
         features: [
           "প্রশ্ন, ৪ অপশন, উত্তর, ব্যাখ্যা, কঠিনতা, উৎস ও ট্যাগ",

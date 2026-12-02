@@ -1,22 +1,30 @@
 // frontend/src/lib/admin/content-stats.ts
 import { currentAffairsItems } from "@/lib/current-affairs-data";
-import { modelTests, questionPool } from "@/lib/exam-data";
+import { modelTests } from "@/lib/exam-data";
 import { jobItems } from "@/lib/jobs-data";
-import { getQuestionSources, pyqExams } from "@/lib/previous-questions-data";
-import { getSubjectModelTest } from "@/lib/subject-model-test";
-import { getTopicMcqCount } from "@/lib/subjects-data";
-import type {
-  AdminChapter,
-  AdminContent,
-  AdminPlacement,
-  AdminSubject,
-  AdminTopic,
+import { pyqExams } from "@/lib/previous-questions-data";
+import { MIN_MODEL_TEST_QUESTIONS } from "@/lib/subject-model-test";
+import {
+  getClosableMcqs,
+  type AdminChapter,
+  type AdminContent,
+  type AdminMcq,
+  type AdminPlacement,
+  type AdminSubject,
+  type AdminTopic,
 } from "./content-store";
+import { groupDuplicates } from "./mcq-utils";
 
 // ⚠️ এখানকার সব হিসাব Admin-এর কনটেন্ট স্টোর (ডেমো) থেকে। ব্যাকএন্ড যুক্ত হলে ডাটাবেজের Count থেকে আসবে।
 
 export const liveTopics = (state: AdminContent): AdminTopic[] =>
   state.topics.filter((t) => !t.deletedAt);
+
+export const liveMcqs = (state: AdminContent): AdminMcq[] =>
+  state.mcqs.filter((m) => !m.deletedAt);
+
+const publishedMcqs = (state: AdminContent): AdminMcq[] =>
+  liveMcqs(state).filter((m) => m.status === "published");
 
 export type TopicPlace = {
   placement: AdminPlacement;
@@ -68,21 +76,46 @@ export function getVisibleTopicSlugs(state: AdminContent, subjectSlug: string): 
 export type TopicUsage = {
   places: TopicPlace[];
   subjectCount: number;
-  mcqCount: number;
+  mcqCount: number; // এই টপিকে যুক্ত সব MCQ (Draft ও বন্ধসহ)
+  publishedMcqCount: number;
   examCount: number;
 };
 
 // "ব্যবহৃত হচ্ছে" তথ্য: কোন কোন বিষয়ে, কতটি MCQ ও কতটি বিগত পরীক্ষায়
 export function getTopicUsage(state: AdminContent, topicSlug: string): TopicUsage {
   const places = getTopicPlacementsIn(state, topicSlug);
-  const questions = questionPool.filter((q) => q.topicSlug === topicSlug);
-  const exams = new Set(questions.flatMap((q) => getQuestionSources(q.id).map((s) => s.exam.id)));
+  const linked = liveMcqs(state).filter((m) => m.topicSlugs.includes(topicSlug));
+  const exams = new Set(linked.flatMap((m) => m.examLinks.map((l) => l.examId)));
 
   return {
     places,
     subjectCount: new Set(places.map((p) => p.subject.slug)).size,
-    mcqCount: getTopicMcqCount(topicSlug),
+    mcqCount: linked.length,
+    publishedMcqCount: linked.filter((m) => m.status === "published").length,
     examCount: exams.size,
+  };
+}
+
+export type TopicMcqImpact = {
+  total: number; // এই টপিকে যুক্ত সব MCQ
+  published: number;
+  closable: number; // টপিক বন্ধের সাথে বন্ধ হবে (শুধু এই টপিকে ও কোনো পরীক্ষায় নেই)
+  keptOpen: number; // প্রকাশিত, কিন্তু খোলা থাকবে
+  restorable: number; // টপিক আবার চালু করলে যেগুলো চালু হবে
+};
+
+// টপিক বন্ধ বা চালু করলে MCQ-র ওপর কী প্রভাব পড়বে
+export function getTopicMcqImpact(state: AdminContent, topicSlug: string): TopicMcqImpact {
+  const linked = liveMcqs(state).filter((m) => m.topicSlugs.includes(topicSlug));
+  const published = linked.filter((m) => m.status === "published");
+  const closable = getClosableMcqs(state, topicSlug).length;
+
+  return {
+    total: linked.length,
+    published: published.length,
+    closable,
+    keptOpen: published.length - closable,
+    restorable: linked.filter((m) => m.status === "closed" && m.closedWithTopic === topicSlug).length,
   };
 }
 
@@ -120,7 +153,14 @@ export type ContentOverview = {
     shared: number;
     unplaced: number;
   };
-  mcq: { total: number; withoutTopic: number };
+  mcq: {
+    total: number;
+    published: number;
+    draft: number;
+    closed: number;
+    // কোনো টপিক লাইব্রেরির টপিকে যুক্ত নয় এমন MCQ
+    withoutTopic: number;
+  };
   exams: number;
   modelTests: number;
   jobs: number;
@@ -131,6 +171,7 @@ export function getContentOverview(state: AdminContent): ContentOverview {
   const topics = liveTopics(state);
   const withUsage = topics.map((topic) => ({ topic, usage: getTopicUsage(state, topic.slug) }));
   const topicSlugs = new Set(topics.map((t) => t.slug));
+  const mcqs = liveMcqs(state);
 
   return {
     subjects: {
@@ -146,9 +187,11 @@ export function getContentOverview(state: AdminContent): ContentOverview {
       unplaced: withUsage.filter((x) => x.usage.places.length === 0).length,
     },
     mcq: {
-      total: questionPool.length,
-      // যেসব MCQ-র টপিক টপিক লাইব্রেরিতে নেই
-      withoutTopic: questionPool.filter((q) => !topicSlugs.has(q.topicSlug)).length,
+      total: mcqs.length,
+      published: mcqs.filter((m) => m.status === "published").length,
+      draft: mcqs.filter((m) => m.status === "draft").length,
+      closed: mcqs.filter((m) => m.status === "closed").length,
+      withoutTopic: mcqs.filter((m) => !m.topicSlugs.some((s) => topicSlugs.has(s))).length,
     },
     exams: pyqExams.length,
     modelTests: modelTests.length,
@@ -164,14 +207,16 @@ export type SubjectContentRow = {
   color: string;
   chapters: number;
   topics: number;
-  // শিক্ষার্থীর দেখা টপিকের মাধ্যমে পাওয়া MCQ (শেয়ার্ড টপিকের MCQ দুই বিষয়েই গোনা হয়)
+  // শিক্ষার্থীর দেখা টপিকের মাধ্যমে পাওয়া প্রকাশিত MCQ (শেয়ার্ড টপিকের MCQ দুই বিষয়েই গোনা হয়)
   mcqViaTopics: number;
-  // মূল বিষয় এই বিষয় এমন MCQ (বিশ্লেষণ ও মডেল টেস্টে এটাই ধরা হয়)
+  // মূল বিষয় এই বিষয় এমন প্রকাশিত MCQ (বিশ্লেষণ ও মডেল টেস্টে এটাই ধরা হয়)
   mcqPrimary: number;
   modelTestReady: boolean;
 };
 
 export function getSubjectContentRows(state: AdminContent): SubjectContentRow[] {
+  const published = publishedMcqs(state);
+
   return [...state.subjects]
     .sort((a, b) => a.order - b.order)
     .map((subject) => {
@@ -183,6 +228,7 @@ export function getSubjectContentRows(state: AdminContent): SubjectContentRow[] 
           c.status === "published" &&
           state.placements.some((p) => p.chapterSlug === c.slug && isPlacementVisible(state, p)),
       ).length;
+      const mcqPrimary = published.filter((m) => m.primarySubjectSlug === subject.slug).length;
 
       return {
         slug: subject.slug,
@@ -191,9 +237,9 @@ export function getSubjectContentRows(state: AdminContent): SubjectContentRow[] 
         color: subject.color,
         chapters,
         topics: visible.size,
-        mcqViaTopics: questionPool.filter((q) => visible.has(q.topicSlug)).length,
-        mcqPrimary: questionPool.filter((q) => q.subjectSlug === subject.slug).length,
-        modelTestReady: getSubjectModelTest(subject.slug).available,
+        mcqViaTopics: published.filter((m) => m.topicSlugs.some((s) => visible.has(s))).length,
+        mcqPrimary,
+        modelTestReady: mcqPrimary >= MIN_MODEL_TEST_QUESTIONS,
       };
     });
 }
@@ -223,6 +269,8 @@ export type AttentionItem = {
 // "আজকের কাজ": মনোযোগ দরকার এমন বিষয়, শুধু যেগুলোর সংখ্যা ০-এর বেশি
 export function getAttentionItems(state: AdminContent): AttentionItem[] {
   const overview = getContentOverview(state);
+  const duplicateGroups = groupDuplicates(liveMcqs(state)).length;
+
   const items: AttentionItem[] = [
     {
       id: "unplaced",
@@ -233,10 +281,17 @@ export function getAttentionItems(state: AdminContent): AttentionItem[] {
     },
     {
       id: "mcq-without-topic",
-      label: "MCQ-র টপিক টপিক লাইব্রেরিতে নেই",
+      label: "MCQ কোনো টপিকে যুক্ত নয়",
       count: overview.mcq.withoutTopic,
       tone: "warn",
       href: "/admin/mcq",
+    },
+    {
+      id: "mcq-duplicates",
+      label: "প্রশ্ন-গুচ্ছে ডুপ্লিকেটের সন্দেহ আছে",
+      count: duplicateGroups,
+      tone: "warn",
+      href: "/admin/mcq/duplicates",
     },
     {
       id: "draft",
@@ -244,6 +299,13 @@ export function getAttentionItems(state: AdminContent): AttentionItem[] {
       count: overview.topics.draft,
       tone: "info",
       href: "/admin/topics",
+    },
+    {
+      id: "mcq-draft",
+      label: "MCQ Draft অবস্থায় প্রকাশের অপেক্ষায়",
+      count: overview.mcq.draft,
+      tone: "info",
+      href: "/admin/mcq",
     },
     {
       id: "closed",

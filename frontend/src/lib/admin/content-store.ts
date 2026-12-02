@@ -1,5 +1,8 @@
 // frontend/src/lib/admin/content-store.ts
+import { questionPool } from "@/lib/exam-data";
 import { subjects as baseSubjects } from "@/lib/landing-data";
+import { optionLabels } from "@/lib/mcq";
+import { getPyqExam, getQuestionSources } from "@/lib/previous-questions-data";
 import { toBanglaNumber } from "@/lib/pricing";
 import {
   chapterRecords,
@@ -10,6 +13,7 @@ import {
   type ContentStatus,
   type Placement,
 } from "@/lib/subjects-data";
+import { findDuplicateMatches, normalizeText } from "./mcq-utils";
 
 // ⚠️ Admin-এর কনটেন্ট এখন শুধু এই ব্রাউজারে (localStorage) জমা থাকে এবং শিক্ষার্থীর সাইটে প্রভাব ফেলে না।
 // ব্যাকএন্ড তৈরি হলে এই ফাইলের নিয়মগুলো সার্ভারে (প্রতিটি API-তে) বসবে।
@@ -45,7 +49,43 @@ export type AdminTopic = {
   deletedAt?: number;
 };
 
-export type HistoryKind = "subject" | "chapter" | "topic";
+export type Difficulty = "" | "easy" | "medium" | "hard";
+
+export const difficulties: Difficulty[] = ["", "easy", "medium", "hard"];
+
+export const difficultyLabels: Record<Difficulty, string> = {
+  "": "নির্ধারিত নয়",
+  easy: "সহজ",
+  medium: "মাঝারি",
+  hard: "কঠিন",
+};
+
+// একটি MCQ কোন বিগত পরীক্ষায় মূল প্রশ্নপত্রের কত নম্বর প্রশ্ন ছিল
+export type ExamLink = { examId: string; order: number };
+
+// কেন্দ্রীয় MCQ ভান্ডারের একটি প্রশ্ন: একবার তৈরি হয়ে একাধিক টপিক ও পরীক্ষায় যুক্ত হতে পারে
+export type AdminMcq = {
+  id: string;
+  text: string;
+  options: string[]; // ঠিক ৪টি
+  correctIndex: number;
+  explanation: string;
+  bookReference: string;
+  primarySubjectSlug: string; // বিশ্লেষণ ও গণনায় এই বিষয়ই ধরা হয়
+  topicSlugs: string[];
+  difficulty: Difficulty;
+  source: string;
+  tags: string[];
+  examLinks: ExamLink[];
+  status: ContentStatus;
+  // টপিক বন্ধ করার সাথে নিজে বন্ধ হয়ে থাকলে সেই টপিকের স্লাগ (টপিক চালু হলে এটিও চালু হয়)
+  closedWithTopic?: string;
+  createdAt: number;
+  updatedAt: number;
+  deletedAt?: number;
+};
+
+export type HistoryKind = "subject" | "chapter" | "topic" | "mcq";
 
 export type HistoryEntry = {
   id: string;
@@ -60,6 +100,7 @@ export type AdminContent = {
   chapters: AdminChapter[];
   topics: AdminTopic[];
   placements: AdminPlacement[];
+  mcqs: AdminMcq[];
   history: HistoryEntry[];
 };
 
@@ -71,6 +112,28 @@ export type TopicPatch = Partial<
   Pick<AdminTopic, "name" | "important" | "content" | "shortcut" | "bcsNote">
 >;
 
+// MCQ তৈরি, সম্পাদনা ও ইমপোর্টের ইনপুট (status না দিলে Draft)
+export type McqInput = {
+  text: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+  bookReference: string;
+  primarySubjectSlug: string;
+  topicSlugs: string[];
+  difficulty: Difficulty;
+  source: string;
+  tags: string[];
+  examLinks: ExamLink[];
+  status?: "draft" | "published";
+};
+
+export type McqIssue = {
+  kind: "invalid" | "duplicate";
+  message: string;
+  duplicateOf?: string;
+};
+
 export const LIMITS = {
   name: 120,
   description: 500,
@@ -79,6 +142,13 @@ export const LIMITS = {
   section: 5000,
   reason: 300,
   history: 200,
+  mcqText: 1000,
+  option: 300,
+  mcqExplanation: 2000,
+  bookReference: 200,
+  source: 200,
+  tag: 30,
+  tags: 10,
 };
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -129,6 +199,27 @@ export function createSeed(): AdminContent {
       };
     }),
     placements: seedPlacements.map((placement) => ({ ...placement })),
+    // ডেমো ভান্ডার: শিক্ষার্থীর পরীক্ষার প্রশ্নগুলো এবং কোন পরীক্ষায় কত নম্বরে এসেছে
+    mcqs: questionPool.map((question) => ({
+      id: question.id,
+      text: question.text,
+      options: [...question.options],
+      correctIndex: question.correctIndex,
+      explanation: question.explanation,
+      bookReference: question.bookReference ?? "",
+      primarySubjectSlug: question.subjectSlug,
+      topicSlugs: [question.topicSlug],
+      difficulty: "" as Difficulty,
+      source: "",
+      tags: [],
+      examLinks: getQuestionSources(question.id).map((source) => ({
+        examId: source.exam.id,
+        order: source.order,
+      })),
+      status: "published" as ContentStatus,
+      createdAt: now,
+      updatedAt: now,
+    })),
     history: [],
   };
 }
@@ -143,10 +234,47 @@ const isStr = (value: unknown): value is string => typeof value === "string";
 const isNum = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value);
 
+const isStatus = (value: unknown): value is ContentStatus =>
+  value === "draft" || value === "published" || value === "closed";
+
+function isValidMcq(value: unknown): value is AdminMcq {
+  if (!isObj(value)) return false;
+  return (
+    isStr(value.id) &&
+    isStr(value.text) &&
+    Array.isArray(value.options) &&
+    value.options.length === 4 &&
+    value.options.every(isStr) &&
+    isNum(value.correctIndex) &&
+    Number.isInteger(value.correctIndex) &&
+    value.correctIndex >= 0 &&
+    value.correctIndex <= 3 &&
+    isStr(value.explanation) &&
+    isStr(value.bookReference) &&
+    isStr(value.primarySubjectSlug) &&
+    Array.isArray(value.topicSlugs) &&
+    value.topicSlugs.every(isStr) &&
+    (value.difficulty === "" ||
+      value.difficulty === "easy" ||
+      value.difficulty === "medium" ||
+      value.difficulty === "hard") &&
+    isStr(value.source) &&
+    Array.isArray(value.tags) &&
+    value.tags.every(isStr) &&
+    Array.isArray(value.examLinks) &&
+    value.examLinks.every((link) => isObj(link) && isStr(link.examId) && isNum(link.order)) &&
+    isStatus(value.status) &&
+    isNum(value.createdAt) &&
+    isNum(value.updatedAt) &&
+    (value.deletedAt === undefined || isNum(value.deletedAt)) &&
+    (value.closedWithTopic === undefined || isStr(value.closedWithTopic))
+  );
+}
+
 // ব্রাউজারে রাখা তথ্য বদলানো থাকতে পারে, তাই গঠন যাচাই করে নেওয়া হয়
 function isValidContent(data: unknown): data is AdminContent {
   if (!isObj(data)) return false;
-  const { subjects, chapters, topics, placements, history } = data;
+  const { subjects, chapters, topics, placements, mcqs, history } = data;
 
   return (
     Array.isArray(subjects) &&
@@ -179,7 +307,7 @@ function isValidContent(data: unknown): data is AdminContent {
         isObj(t) &&
         isStr(t.slug) &&
         isStr(t.name) &&
-        (t.status === "draft" || t.status === "published" || t.status === "closed") &&
+        isStatus(t.status) &&
         isStr(t.important) &&
         isStr(t.content) &&
         isStr(t.shortcut) &&
@@ -196,13 +324,15 @@ function isValidContent(data: unknown): data is AdminContent {
         typeof p.visible === "boolean" &&
         typeof p.primary === "boolean",
     ) &&
+    Array.isArray(mcqs) &&
+    mcqs.every(isValidMcq) &&
     Array.isArray(history) &&
     history.every(
       (h) =>
         isObj(h) &&
         isStr(h.id) &&
         isNum(h.at) &&
-        (h.kind === "subject" || h.kind === "chapter" || h.kind === "topic") &&
+        (h.kind === "subject" || h.kind === "chapter" || h.kind === "topic" || h.kind === "mcq") &&
         isStr(h.target) &&
         isStr(h.text),
     )
@@ -213,7 +343,11 @@ export function loadContent(): AdminContent | null {
   try {
     const raw = localStorage.getItem(CONTENT_KEY);
     if (!raw) return null;
-    const data: unknown = JSON.parse(raw);
+    let data: unknown = JSON.parse(raw);
+    // MCQ ভান্ডারের আগের সংস্করণে সংরক্ষিত ডাটায় ডেমো MCQ বসিয়ে নেওয়া (আগের বিষয়-টপিকের কাজ থাকে)
+    if (isObj(data) && data.mcqs === undefined) {
+      data = { ...data, mcqs: createSeed().mcqs };
+    }
     return isValidContent(data) ? data : null;
   } catch {
     return null;
@@ -231,7 +365,7 @@ export function saveContent(state: AdminContent): void {
 // ---- সহায়ক ----
 
 export type StoreResult =
-  | { ok: true; state: AdminContent; slug?: string }
+  | { ok: true; state: AdminContent; slug?: string; count?: number; skipped?: number }
   | { ok: false; message: string };
 
 const fail = (message: string): StoreResult => ({ ok: false, message });
@@ -659,11 +793,25 @@ const allowedStatus: Record<ContentStatus, ContentStatus[]> = {
   closed: ["published"],
 };
 
+// টপিক বন্ধ করার সাথে যেসব প্রকাশিত MCQ-ও বন্ধ হবে: শুধু এই টপিকে যুক্ত এবং কোনো বিগত পরীক্ষায় নেই।
+// (অন্য টপিক বা পরীক্ষায় কাজে লাগা MCQ খোলা থাকে)
+export function getClosableMcqs(state: AdminContent, topicSlug: string): AdminMcq[] {
+  return state.mcqs.filter(
+    (m) =>
+      !m.deletedAt &&
+      m.status === "published" &&
+      m.topicSlugs.length === 1 &&
+      m.topicSlugs[0] === topicSlug &&
+      m.examLinks.length === 0,
+  );
+}
+
 export function setTopicStatus(
   state: AdminContent,
   slug: string,
   status: ContentStatus,
   reason?: string,
+  alsoCloseMcqs = false,
 ): StoreResult {
   const topic = state.topics.find((t) => t.slug === slug && !t.deletedAt);
   if (!topic) return fail("টপিক পাওয়া যায়নি");
@@ -678,23 +826,56 @@ export function setTopicStatus(
     return fail(`কারণ ${toBanglaNumber(LIMITS.reason)} অক্ষরের বেশি হতে পারবে না`);
   }
 
+  const now = Date.now();
+  let mcqs = state.mcqs;
+  let closedCount = 0;
+  let restoredCount = 0;
+
+  // বন্ধ করার সময় টিক দিলে নির্দিষ্ট MCQ-ও বন্ধ
+  if (status === "closed" && alsoCloseMcqs) {
+    const ids = new Set(getClosableMcqs(state, slug).map((m) => m.id));
+    closedCount = ids.size;
+    mcqs = mcqs.map((m) =>
+      ids.has(m.id)
+        ? { ...m, status: "closed" as ContentStatus, closedWithTopic: slug, updatedAt: now }
+        : m,
+    );
+  }
+
+  // আবার চালু করলে এই টপিকের সাথে বন্ধ হওয়া MCQ-ও চালু (হাতে বন্ধ করা MCQ নয়)
+  if (topic.status === "closed" && status === "published") {
+    mcqs = mcqs.map((m) => {
+      if (!m.deletedAt && m.status === "closed" && m.closedWithTopic === slug) {
+        restoredCount += 1;
+        return { ...m, status: "published" as ContentStatus, closedWithTopic: undefined, updatedAt: now };
+      }
+      return m;
+    });
+  }
+
   const next: AdminTopic = {
     ...topic,
     status,
     closedReason: status === "closed" && cleanReason ? cleanReason : undefined,
-    updatedAt: Date.now(),
+    updatedAt: now,
   };
-  const text =
-    status === "closed"
-      ? `টপিক বন্ধ করা হয়েছে: ${topic.name}${cleanReason ? ` (কারণ: ${cleanReason})` : ""}`
-      : topic.status === "closed"
-        ? `টপিক আবার চালু করা হয়েছে: ${topic.name}`
-        : `টপিক প্রকাশ করা হয়েছে: ${topic.name}`;
+
+  let text: string;
+  if (status === "closed") {
+    text = `টপিক বন্ধ করা হয়েছে: ${topic.name}${cleanReason ? ` (কারণ: ${cleanReason})` : ""}`;
+    if (closedCount > 0) text += ` · ${toBanglaNumber(closedCount)}টি MCQ-ও বন্ধ`;
+  } else if (topic.status === "closed") {
+    text = `টপিক আবার চালু করা হয়েছে: ${topic.name}`;
+    if (restoredCount > 0) text += ` · ${toBanglaNumber(restoredCount)}টি MCQ-ও চালু`;
+  } else {
+    text = `টপিক প্রকাশ করা হয়েছে: ${topic.name}`;
+  }
 
   return {
     ok: true,
+    count: closedCount + restoredCount,
     state: log(
-      { ...state, topics: state.topics.map((t) => (t.slug === slug ? next : t)) },
+      { ...state, mcqs, topics: state.topics.map((t) => (t.slug === slug ? next : t)) },
       "topic",
       slug,
       text,
@@ -732,7 +913,7 @@ export function duplicateTopic(state: AdminContent, slug: string): StoreResult {
 }
 
 // মোছা (soft delete): কোথাও যুক্ত বা MCQ থাকলে মোছা যায় না
-export function deleteTopic(state: AdminContent, slug: string, mcqCount: number): StoreResult {
+export function deleteTopic(state: AdminContent, slug: string): StoreResult {
   const topic = state.topics.find((t) => t.slug === slug && !t.deletedAt);
   if (!topic) return fail("টপিক পাওয়া যায়নি");
 
@@ -740,6 +921,7 @@ export function deleteTopic(state: AdminContent, slug: string, mcqCount: number)
   if (places > 0) {
     return fail(`টপিকটি ${toBanglaNumber(places)}টি অধ্যায়ে যুক্ত। আগে সব সংযোগ সরান`);
   }
+  const mcqCount = state.mcqs.filter((m) => !m.deletedAt && m.topicSlugs.includes(slug)).length;
   if (mcqCount > 0) {
     return fail(`টপিকে ${toBanglaNumber(mcqCount)}টি MCQ যুক্ত আছে, তাই মোছা যায় না`);
   }
@@ -755,5 +937,357 @@ export function deleteTopic(state: AdminContent, slug: string, mcqCount: number)
       slug,
       `টপিক মোছা হয়েছে (রিসাইকেল বিনে): ${topic.name}`,
     ),
+  };
+}
+
+// ---- MCQ ----
+
+const mcqStatusText: Record<ContentStatus, string> = {
+  draft: "Draft",
+  published: "প্রকাশিত",
+  closed: "বন্ধ",
+};
+
+const snippet = (text: string, length = 40) =>
+  text.length > length ? `${text.slice(0, length)}…` : text;
+
+function uniq(list: string[]): string[] {
+  return Array.from(new Set(list));
+}
+
+// ইনপুটের ফাঁকা জায়গা ছাঁটা ও পুনরাবৃত্তি বাদ
+export function cleanMcqInput(input: McqInput): McqInput {
+  return {
+    ...input,
+    text: input.text.trim(),
+    options: input.options.map((option) => option.trim()),
+    explanation: input.explanation.trim(),
+    bookReference: input.bookReference.trim(),
+    source: input.source.trim(),
+    tags: uniq(input.tags.map((tag) => tag.trim()).filter(Boolean)),
+    topicSlugs: uniq(input.topicSlugs),
+  };
+}
+
+const invalid = (message: string): McqIssue => ({ kind: "invalid", message });
+
+// MCQ-র সব নিয়ম যাচাই। প্রথম সমস্যাটি ফেরত দেয়, ঠিক থাকলে null।
+// selfId: সম্পাদনার সময় নিজেকে বাদ দিতে। extra: ইমপোর্টে ফাইলের আগের সারিগুলো।
+export function validateMcqInput(
+  state: AdminContent,
+  raw: McqInput,
+  selfId?: string,
+  extra: AdminMcq[] = [],
+): McqIssue | null {
+  const input = cleanMcqInput(raw);
+
+  if (!input.text) return invalid("প্রশ্ন লিখুন");
+  if (input.text.length > LIMITS.mcqText) {
+    return invalid(`প্রশ্ন ${toBanglaNumber(LIMITS.mcqText)} অক্ষরের বেশি হতে পারবে না`);
+  }
+
+  if (input.options.length !== 4) return invalid("ঠিক ৪টি অপশন দিতে হবে");
+  for (let i = 0; i < 4; i += 1) {
+    if (!input.options[i]) return invalid(`অপশন ${optionLabels[i]} খালি`);
+    if (input.options[i].length > LIMITS.option) {
+      return invalid(`অপশন ${toBanglaNumber(LIMITS.option)} অক্ষরের বেশি হতে পারবে না`);
+    }
+  }
+  if (new Set(input.options.map(normalizeText)).size !== 4) {
+    return invalid("দুটি অপশন একই রকম, প্রতিটি আলাদা হতে হবে");
+  }
+
+  if (!Number.isInteger(input.correctIndex) || input.correctIndex < 0 || input.correctIndex > 3) {
+    return invalid("সঠিক উত্তর বেছে নিন");
+  }
+
+  if (input.explanation.length > LIMITS.mcqExplanation) {
+    return invalid(`ব্যাখ্যা ${toBanglaNumber(LIMITS.mcqExplanation)} অক্ষরের বেশি হতে পারবে না`);
+  }
+  if (input.bookReference.length > LIMITS.bookReference) {
+    return invalid(`বই রেফারেন্স ${toBanglaNumber(LIMITS.bookReference)} অক্ষরের বেশি হতে পারবে না`);
+  }
+  if (input.source.length > LIMITS.source) {
+    return invalid(`উৎস ${toBanglaNumber(LIMITS.source)} অক্ষরের বেশি হতে পারবে না`);
+  }
+  if (!difficulties.includes(input.difficulty)) return invalid("কঠিনতা সঠিক নয়");
+
+  if (input.tags.length > LIMITS.tags) {
+    return invalid(`ট্যাগ সর্বোচ্চ ${toBanglaNumber(LIMITS.tags)}টি দেওয়া যায়`);
+  }
+  if (input.tags.some((tag) => tag.length > LIMITS.tag)) {
+    return invalid(`প্রতিটি ট্যাগ ${toBanglaNumber(LIMITS.tag)} অক্ষরের বেশি হতে পারবে না`);
+  }
+
+  if (!state.subjects.some((s) => s.slug === input.primarySubjectSlug)) {
+    return invalid("মূল বিষয় বেছে নিন");
+  }
+
+  const liveTopicSlugs = new Set(state.topics.filter((t) => !t.deletedAt).map((t) => t.slug));
+  for (const slug of input.topicSlugs) {
+    if (!liveTopicSlugs.has(slug)) return invalid(`টপিক "${slug}" টপিক লাইব্রেরিতে নেই`);
+  }
+
+  if (input.status !== undefined && input.status !== "draft" && input.status !== "published") {
+    return invalid("অবস্থা সঠিক নয়");
+  }
+
+  // অন্য MCQ-গুলো (নিজে বাদে), সাথে ইমপোর্টের আগের সারি
+  const others = [...state.mcqs.filter((m) => !m.deletedAt && m.id !== selfId), ...extra];
+
+  const seenExams = new Set<string>();
+  for (const link of input.examLinks) {
+    if (!getPyqExam(link.examId)) return invalid(`পরীক্ষা "${link.examId}" পাওয়া যায়নি`);
+    if (seenExams.has(link.examId)) return invalid("একই পরীক্ষা দুবার যুক্ত করা যায় না");
+    seenExams.add(link.examId);
+    if (!Number.isInteger(link.order) || link.order < 1 || link.order > 1000) {
+      return invalid("পরীক্ষার প্রশ্ন নম্বর ১ থেকে ১০০০-এর মধ্যে একটি পূর্ণ সংখ্যা হতে হবে");
+    }
+    const clash = others.find((m) =>
+      m.examLinks.some((l) => l.examId === link.examId && l.order === link.order),
+    );
+    if (clash) {
+      return invalid(
+        `এই পরীক্ষায় প্রশ্ন নং ${toBanglaNumber(link.order)} আগে থেকেই আছে (MCQ ${clash.id})`,
+      );
+    }
+  }
+
+  // হুবহু একই প্রশ্ন (লেখা ও অপশন এক) সংরক্ষণ আটকানো হয়
+  const exact = findDuplicateMatches(input, others).find((match) => match.sameOptions);
+  if (exact) {
+    return {
+      kind: "duplicate",
+      duplicateOf: exact.mcq.id,
+      message: `হুবহু একই প্রশ্ন আগে থেকেই আছে (${exact.mcq.id})${
+        exact.sameAnswer ? "" : ", তবে সঠিক উত্তর ভিন্ন"
+      }`,
+    };
+  }
+
+  return null;
+}
+
+function buildMcq(input: McqInput): AdminMcq {
+  const now = Date.now();
+  return {
+    id: `mcq-${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    text: input.text,
+    options: input.options,
+    correctIndex: input.correctIndex,
+    explanation: input.explanation,
+    bookReference: input.bookReference,
+    primarySubjectSlug: input.primarySubjectSlug,
+    topicSlugs: input.topicSlugs,
+    difficulty: input.difficulty,
+    source: input.source,
+    tags: input.tags,
+    examLinks: input.examLinks,
+    status: input.status ?? "draft",
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+export function createMcq(state: AdminContent, raw: McqInput): StoreResult {
+  const issue = validateMcqInput(state, raw);
+  if (issue) return fail(issue.message);
+
+  const mcq = buildMcq(cleanMcqInput(raw));
+  return {
+    ok: true,
+    slug: mcq.id,
+    state: log(
+      { ...state, mcqs: [...state.mcqs, mcq] },
+      "mcq",
+      mcq.id,
+      `নতুন MCQ তৈরি (${mcqStatusText[mcq.status]}): ${snippet(mcq.text)}`,
+    ),
+  };
+}
+
+const sameList = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+export function updateMcq(state: AdminContent, id: string, raw: McqInput): StoreResult {
+  const mcq = state.mcqs.find((m) => m.id === id && !m.deletedAt);
+  if (!mcq) return fail("MCQ পাওয়া যায়নি");
+
+  // সম্পাদনায় অবস্থা বদলায় না (অবস্থা আলাদা বোতামে)
+  const issue = validateMcqInput(state, { ...raw, status: undefined }, id);
+  if (issue) return fail(issue.message);
+
+  const input = cleanMcqInput(raw);
+  const next: AdminMcq = {
+    ...mcq,
+    text: input.text,
+    options: input.options,
+    correctIndex: input.correctIndex,
+    explanation: input.explanation,
+    bookReference: input.bookReference,
+    primarySubjectSlug: input.primarySubjectSlug,
+    topicSlugs: input.topicSlugs,
+    difficulty: input.difficulty,
+    source: input.source,
+    tags: input.tags,
+    examLinks: input.examLinks,
+    updatedAt: Date.now(),
+  };
+  // যে টপিকের সাথে বন্ধ হয়েছিল তার সংযোগ সরালে সেই চিহ্ন মুছে যায়
+  if (next.closedWithTopic && !next.topicSlugs.includes(next.closedWithTopic)) {
+    next.closedWithTopic = undefined;
+  }
+
+  const parts: string[] = [];
+  if (mcq.text !== next.text) parts.push("প্রশ্ন বদল");
+  if (mcq.correctIndex !== next.correctIndex) {
+    parts.push(`সঠিক উত্তর: ${optionLabels[mcq.correctIndex]} → ${optionLabels[next.correctIndex]}`);
+  }
+  if (!sameList(mcq.options, next.options)) parts.push("অপশন বদল");
+  if (mcq.explanation !== next.explanation) parts.push("ব্যাখ্যা বদল");
+  if (mcq.primarySubjectSlug !== next.primarySubjectSlug) parts.push("মূল বিষয় বদল");
+  if (!sameList(mcq.topicSlugs, next.topicSlugs)) parts.push("টপিক বদল");
+  if (!sameList(mcq.examLinks, next.examLinks)) parts.push("পরীক্ষার সংযোগ বদল");
+  if (
+    mcq.difficulty !== next.difficulty ||
+    mcq.source !== next.source ||
+    mcq.bookReference !== next.bookReference ||
+    !sameList(mcq.tags, next.tags)
+  ) {
+    parts.push("অন্যান্য তথ্য বদল");
+  }
+
+  // কিছুই বদলায়নি
+  if (parts.length === 0) return { ok: true, state };
+
+  return {
+    ok: true,
+    state: log(
+      { ...state, mcqs: state.mcqs.map((m) => (m.id === id ? next : m)) },
+      "mcq",
+      id,
+      `MCQ হালনাগাদ (${parts.join(" · ")}): ${snippet(next.text)}`,
+    ),
+  };
+}
+
+export function setMcqStatus(state: AdminContent, id: string, status: ContentStatus): StoreResult {
+  const mcq = state.mcqs.find((m) => m.id === id && !m.deletedAt);
+  if (!mcq) return fail("MCQ পাওয়া যায়নি");
+  if (mcq.status === status) return fail("MCQ আগে থেকেই এই অবস্থায় আছে");
+
+  const next: AdminMcq = { ...mcq, status, closedWithTopic: undefined, updatedAt: Date.now() };
+
+  let text: string;
+  if (status === "closed") text = `MCQ বন্ধ করা হয়েছে: ${snippet(mcq.text)}`;
+  else if (mcq.status === "closed") text = `MCQ আবার চালু করা হয়েছে (${mcqStatusText[status]}): ${snippet(mcq.text)}`;
+  else if (status === "published") text = `MCQ প্রকাশ করা হয়েছে: ${snippet(mcq.text)}`;
+  else text = `MCQ Draft-এ ফেরানো হয়েছে: ${snippet(mcq.text)}`;
+
+  return {
+    ok: true,
+    state: log({ ...state, mcqs: state.mcqs.map((m) => (m.id === id ? next : m)) }, "mcq", id, text),
+  };
+}
+
+export function bulkSetMcqStatus(state: AdminContent, ids: string[], status: ContentStatus): StoreResult {
+  const idSet = new Set(ids);
+  const now = Date.now();
+  let count = 0;
+
+  const mcqs = state.mcqs.map((m) => {
+    if (m.deletedAt || !idSet.has(m.id) || m.status === status) return m;
+    count += 1;
+    return { ...m, status, closedWithTopic: undefined, updatedAt: now };
+  });
+  if (count === 0) return fail("নির্বাচিত MCQ-গুলো আগে থেকেই এই অবস্থায় আছে");
+
+  return {
+    ok: true,
+    count,
+    state: log(
+      { ...state, mcqs },
+      "mcq",
+      "bulk",
+      `${toBanglaNumber(count)}টি MCQ একসাথে ${mcqStatusText[status]} করা হয়েছে`,
+    ),
+  };
+}
+
+// একসাথে অনেক MCQ-তে একটি টপিক যুক্ত করা
+export function bulkAddTopic(state: AdminContent, ids: string[], topicSlug: string): StoreResult {
+  const topic = state.topics.find((t) => t.slug === topicSlug && !t.deletedAt);
+  if (!topic) return fail("টপিক পাওয়া যায়নি");
+
+  const idSet = new Set(ids);
+  const now = Date.now();
+  let count = 0;
+
+  const mcqs = state.mcqs.map((m) => {
+    if (m.deletedAt || !idSet.has(m.id) || m.topicSlugs.includes(topicSlug)) return m;
+    count += 1;
+    return { ...m, topicSlugs: [...m.topicSlugs, topicSlug], updatedAt: now };
+  });
+  if (count === 0) return fail("নির্বাচিত MCQ-গুলো আগে থেকেই এই টপিকে যুক্ত");
+
+  return {
+    ok: true,
+    count,
+    state: log(
+      { ...state, mcqs },
+      "mcq",
+      "bulk",
+      `${toBanglaNumber(count)}টি MCQ "${topic.name}" টপিকে যুক্ত করা হয়েছে`,
+    ),
+  };
+}
+
+// মোছা (soft delete): বিগত পরীক্ষায় যুক্ত MCQ মোছা যায় না
+export function deleteMcq(state: AdminContent, id: string): StoreResult {
+  const mcq = state.mcqs.find((m) => m.id === id && !m.deletedAt);
+  if (!mcq) return fail("MCQ পাওয়া যায়নি");
+
+  if (mcq.examLinks.length > 0) {
+    return fail(
+      `MCQ-টি ${toBanglaNumber(mcq.examLinks.length)}টি বিগত পরীক্ষায় যুক্ত। আগে পরীক্ষার সংযোগ সরান, অথবা মোছার বদলে বন্ধ করুন`,
+    );
+  }
+
+  return {
+    ok: true,
+    state: log(
+      {
+        ...state,
+        mcqs: state.mcqs.map((m) => (m.id === id ? { ...m, deletedAt: Date.now() } : m)),
+      },
+      "mcq",
+      id,
+      `MCQ মোছা হয়েছে (রিসাইকেল বিনে): ${snippet(mcq.text)}`,
+    ),
+  };
+}
+
+// CSV ইমপোর্ট: প্রতিটি সারি আলাদাভাবে যাচাই হয়; বৈধ ও নতুনগুলো যোগ হয়, বাকিগুলো বাদ যায়
+export function importMcqs(state: AdminContent, inputs: McqInput[]): StoreResult {
+  let working = state;
+  let added = 0;
+  let skipped = 0;
+
+  for (const raw of inputs) {
+    if (validateMcqInput(working, raw)) {
+      skipped += 1;
+      continue;
+    }
+    const mcq = buildMcq(cleanMcqInput(raw));
+    working = { ...working, mcqs: [...working.mcqs, mcq] };
+    added += 1;
+  }
+
+  if (added === 0) return fail("কোনো বৈধ নতুন MCQ পাওয়া যায়নি");
+
+  return {
+    ok: true,
+    count: added,
+    skipped,
+    state: log(working, "mcq", "import", `CSV থেকে ${toBanglaNumber(added)}টি MCQ যোগ করা হয়েছে`),
   };
 }

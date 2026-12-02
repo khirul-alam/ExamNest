@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Copy, Lock, RotateCcw, Send, Trash2 } from "lucide-react";
 import { useAdminContent } from "@/components/admin/AdminContentProvider";
 import { FlashMessage, Modal, inputClass, useFlash } from "@/components/admin/shared/ui";
-import type { TopicUsage } from "@/lib/admin/content-stats";
+import { getTopicMcqImpact, type TopicUsage } from "@/lib/admin/content-stats";
 import { LIMITS, type AdminTopic } from "@/lib/admin/content-store";
 import { toBanglaNumber } from "@/lib/pricing";
 import { TopicUsagePanel } from "./TopicUsagePanel";
@@ -28,6 +28,10 @@ export function TopicStatusActions({ topic, usage }: Props) {
 
   const [modal, setModal] = useState<ModalKind>(null);
   const [reason, setReason] = useState("");
+  const [alsoCloseMcqs, setAlsoCloseMcqs] = useState(false);
+
+  // MCQ-র ওপর বন্ধ ও চালু করার প্রভাব
+  const impact = getTopicMcqImpact(content.state, topic.slug);
 
   // মোছা আটকে দেওয়ার কারণ (ব্যাকএন্ড যুক্ত হলে সার্ভারও একই নিয়ম মানবে)
   const blockers: string[] = [];
@@ -40,15 +44,20 @@ export function TopicStatusActions({ topic, usage }: Props) {
 
   const handlePublish = () => notify(content.setTopicStatus(topic.slug, "published"), "টপিক প্রকাশ করা হয়েছে");
 
-  const handleReopen = () =>
-    notify(content.setTopicStatus(topic.slug, "published"), "টপিক আবার চালু করা হয়েছে");
+  const handleReopen = () => {
+    const outcome = content.setTopicStatus(topic.slug, "published");
+    const mcqNote = outcome.ok && outcome.count ? ` (${toBanglaNumber(outcome.count)}টি MCQ-ও চালু হয়েছে)` : "";
+    notify(outcome, `টপিক আবার চালু করা হয়েছে${mcqNote}`);
+  };
 
   const handleClose = () => {
-    const outcome = content.setTopicStatus(topic.slug, "closed", reason);
-    notify(outcome, "টপিক বন্ধ করা হয়েছে");
+    const outcome = content.setTopicStatus(topic.slug, "closed", reason, alsoCloseMcqs);
+    const mcqNote = outcome.ok && outcome.count ? ` (${toBanglaNumber(outcome.count)}টি MCQ-ও বন্ধ হয়েছে)` : "";
+    notify(outcome, `টপিক বন্ধ করা হয়েছে${mcqNote}`);
     if (outcome.ok) {
       setModal(null);
       setReason("");
+      setAlsoCloseMcqs(false);
     }
   };
 
@@ -62,7 +71,7 @@ export function TopicStatusActions({ topic, usage }: Props) {
   };
 
   const handleDelete = () => {
-    const outcome = content.deleteTopic(topic.slug, usage.mcqCount);
+    const outcome = content.deleteTopic(topic.slug);
     if (outcome.ok) {
       router.push("/admin/topics");
       return;
@@ -116,6 +125,11 @@ export function TopicStatusActions({ topic, usage }: Props) {
       {topic.status === "draft" && emptyContent && (
         <p className="mt-2 text-xs text-amber-600">প্রকাশের আগে &quot;বিষয়বস্তু&quot; ট্যাবে লেখা যোগ করুন।</p>
       )}
+      {topic.status === "closed" && impact.restorable > 0 && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          আবার চালু করলে এই টপিকের সাথে বন্ধ হওয়া {toBanglaNumber(impact.restorable)}টি MCQ-ও চালু হবে।
+        </p>
+      )}
 
       {/* বন্ধ করার জানালা */}
       <Modal open={modal === "close"} title="টপিক বন্ধ করুন" onClose={() => setModal(null)}>
@@ -126,10 +140,37 @@ export function TopicStatusActions({ topic, usage }: Props) {
           <li>সব বিষয়ে লুকায়, সরাসরি লিংকে &quot;এই টপিক এখন বন্ধ&quot; পেজ আসে।</li>
           <li>অধ্যায়-টপিক-MCQ সংখ্যা ও অগ্রগতির মোট থেকে বাদ যায়।</li>
           <li>শিক্ষার্থীর &quot;সম্পন্ন&quot; চিহ্ন, বুকমার্ক ও নোট থেকে যায়। আবার চালু করলে সব ফিরে আসে।</li>
-          <li>এই টপিকের MCQ বন্ধ হয় না (MCQ আলাদা অবস্থায় থাকে)।</li>
         </ul>
 
         <TopicUsagePanel usage={usage} compact />
+
+        {/* MCQ-ও বন্ধ করার টিক */}
+        <div className="mt-4 rounded-lg border border-border p-3">
+          <label
+            className={`flex items-start gap-2 text-sm ${
+              impact.closable === 0 ? "cursor-not-allowed opacity-60" : "cursor-pointer"
+            }`}
+          >
+            <input
+              type="checkbox"
+              checked={alsoCloseMcqs && impact.closable > 0}
+              disabled={impact.closable === 0}
+              onChange={(e) => setAlsoCloseMcqs(e.target.checked)}
+              className="mt-0.5 accent-[var(--primary)]"
+            />
+            <span>
+              এই টপিকের MCQ-ও বন্ধ করুন
+              <span className="block text-xs text-muted-foreground">
+                {impact.published === 0
+                  ? "এই টপিকে কোনো প্রকাশিত MCQ নেই।"
+                  : `${toBanglaNumber(impact.closable)}টি MCQ বন্ধ হবে (শুধু এই টপিকে যুক্ত ও কোনো বিগত পরীক্ষায় নেই)। বাকি ${toBanglaNumber(impact.keptOpen)}টি খোলা থাকবে, কারণ সেগুলো অন্য টপিক বা বিগত পরীক্ষায় কাজে লাগছে।`}
+              </span>
+            </span>
+          </label>
+          <p className="mt-2 text-xs text-muted-foreground">
+            টিক না দিলে সব MCQ খোলা থাকে। টপিক আবার চালু করলে এই সাথে-বন্ধ-হওয়া MCQ নিজেই চালু হয়।
+          </p>
+        </div>
 
         <div className="mt-4">
           <label htmlFor="close-reason" className="mb-1.5 block text-xs font-medium">

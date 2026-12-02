@@ -5,8 +5,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import * as store from "@/lib/admin/content-store";
 import type { ContentStatus } from "@/lib/subjects-data";
 
-// প্রতিটি পরিবর্তনের ফল: সফল হলে (নতুন স্লাগসহ) ok, নইলে বাংলা বার্তা
-export type Outcome = { ok: true; slug?: string } | { ok: false; message: string };
+// প্রতিটি পরিবর্তনের ফল: সফল হলে (নতুন স্লাগ বা সংখ্যাসহ) ok, নইলে বাংলা বার্তা
+export type Outcome =
+  | { ok: true; slug?: string; count?: number; skipped?: number }
+  | { ok: false; message: string };
 
 type Api = {
   ready: boolean;
@@ -25,9 +27,21 @@ type Api = {
   setPrimaryPlacement: (chapterSlug: string, topicSlug: string) => Outcome;
   createTopic: (input: { name: string; slug: string }) => Outcome;
   updateTopic: (slug: string, patch: store.TopicPatch) => Outcome;
-  setTopicStatus: (slug: string, status: ContentStatus, reason?: string) => Outcome;
+  setTopicStatus: (
+    slug: string,
+    status: ContentStatus,
+    reason?: string,
+    alsoCloseMcqs?: boolean,
+  ) => Outcome;
   duplicateTopic: (slug: string) => Outcome;
-  deleteTopic: (slug: string, mcqCount: number) => Outcome;
+  deleteTopic: (slug: string) => Outcome;
+  createMcq: (input: store.McqInput) => Outcome;
+  updateMcq: (id: string, input: store.McqInput) => Outcome;
+  setMcqStatus: (id: string, status: ContentStatus) => Outcome;
+  bulkSetMcqStatus: (ids: string[], status: ContentStatus) => Outcome;
+  bulkAddTopic: (ids: string[], topicSlug: string) => Outcome;
+  deleteMcq: (id: string) => Outcome;
+  importMcqs: (inputs: store.McqInput[]) => Outcome;
   resetDemo: () => void;
 };
 
@@ -54,7 +68,7 @@ export function AdminContentProvider({ children }: { children: React.ReactNode }
     latest.current = result.state;
     setState(result.state);
     store.saveContent(result.state);
-    return { ok: true, slug: result.slug };
+    return { ok: true, slug: result.slug, count: result.count, skipped: result.skipped };
   }, []);
 
   const actions = useMemo(
@@ -84,11 +98,24 @@ export function AdminContentProvider({ children }: { children: React.ReactNode }
         run((s) => store.createTopic(s, input)),
       updateTopic: (slug: string, patch: store.TopicPatch) =>
         run((s) => store.updateTopic(s, slug, patch)),
-      setTopicStatus: (slug: string, status: ContentStatus, reason?: string) =>
-        run((s) => store.setTopicStatus(s, slug, status, reason)),
+      setTopicStatus: (
+        slug: string,
+        status: ContentStatus,
+        reason?: string,
+        alsoCloseMcqs?: boolean,
+      ) => run((s) => store.setTopicStatus(s, slug, status, reason, alsoCloseMcqs)),
       duplicateTopic: (slug: string) => run((s) => store.duplicateTopic(s, slug)),
-      deleteTopic: (slug: string, mcqCount: number) =>
-        run((s) => store.deleteTopic(s, slug, mcqCount)),
+      deleteTopic: (slug: string) => run((s) => store.deleteTopic(s, slug)),
+      createMcq: (input: store.McqInput) => run((s) => store.createMcq(s, input)),
+      updateMcq: (id: string, input: store.McqInput) => run((s) => store.updateMcq(s, id, input)),
+      setMcqStatus: (id: string, status: ContentStatus) =>
+        run((s) => store.setMcqStatus(s, id, status)),
+      bulkSetMcqStatus: (ids: string[], status: ContentStatus) =>
+        run((s) => store.bulkSetMcqStatus(s, ids, status)),
+      bulkAddTopic: (ids: string[], topicSlug: string) =>
+        run((s) => store.bulkAddTopic(s, ids, topicSlug)),
+      deleteMcq: (id: string) => run((s) => store.deleteMcq(s, id)),
+      importMcqs: (inputs: store.McqInput[]) => run((s) => store.importMcqs(s, inputs)),
       resetDemo: () => {
         const seed = store.createSeed();
         latest.current = seed;
