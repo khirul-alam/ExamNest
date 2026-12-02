@@ -1,4 +1,5 @@
 // frontend/src/app/layout.tsx
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import "./globals.css";
 import { fontVariableClasses } from "./fonts";
@@ -36,7 +37,14 @@ export default function RootLayout({
         <ThemeProvider>
           <AuthPreviewProvider>
             <StudyProgressPreviewProvider>
-              <SiteChrome>{children}</SiteChrome>
+              {/*
+                SiteChrome বর্তমান পথ (usePathname) জানে। যেসব রুটের পথ বিল্ডের সময় জানা নেই
+                (যেমন /admin/subjects/[slug]), সেগুলোর জন্য Suspense দরকার, নইলে Next.js রুটটিকে
+                "blocking" বলে। ফলব্যাক শুধু জায়গা ধরে রাখে, যাতে পেজ লাফায় না।
+              */}
+              <Suspense fallback={<div className="flex-1" />}>
+                <SiteChrome>{children}</SiteChrome>
+              </Suspense>
             </StudyProgressPreviewProvider>
           </AuthPreviewProvider>
         </ThemeProvider>

@@ -70,7 +70,7 @@ export const adminNav: AdminNavGroup[] = [
         href: "/admin/subjects",
         label: "বিষয় ও অধ্যায়",
         icon: Layers,
-        step: 10,
+        step: null,
         description: "বিষয় তৈরি ও সম্পাদনা, অধ্যায় ব্যবস্থাপনা এবং অধ্যায়ের নিচে টপিক সাজানো।",
         features: [
           "বাংলা ও ইংরেজি নাম, আইকন, বিবরণ, ফ্রি/প্রিমিয়াম, সক্রিয়/বন্ধ",
@@ -83,7 +83,7 @@ export const adminNav: AdminNavGroup[] = [
         href: "/admin/topics",
         label: "টপিক লাইব্রেরি",
         icon: Library,
-        step: 10,
+        step: null,
         description:
           "সব টপিক একটি কেন্দ্রীয় লাইব্রেরিতে। একটি টপিক একাধিক বিষয়ে যুক্ত করা যায় এবং বন্ধ রাখা যায়।",
         features: [

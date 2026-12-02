@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Bookmark, CheckCircle2, Loader2, Play, Trash2 } from "lucide-react";
+import { Bookmark, CheckCircle2, Loader2, Lock, Play, Trash2 } from "lucide-react";
 import { useStartSession } from "@/components/model-test/useStartSession";
 import { PyqQuestionCard } from "@/components/previous-questions/PyqQuestionCard";
 import { useQuestionProgress } from "@/components/previous-questions/useQuestionProgress";
@@ -14,7 +14,15 @@ import { sessionFromQuestionIds } from "@/lib/custom-test";
 import { getQuestionById } from "@/lib/exam-data";
 import { getQuestionSources } from "@/lib/previous-questions-data";
 import { toBanglaNumber } from "@/lib/pricing";
-import { allSubjects, getSubject } from "@/lib/subjects-data";
+import {
+  allSubjects,
+  getSubject,
+  getTopicPlacements,
+  getTopicRecord,
+  type Chapter,
+  type Subject,
+  type Topic,
+} from "@/lib/subjects-data";
 import { useAttempts } from "@/lib/useAttempts";
 
 type Tab = "topics" | "questions";
@@ -23,16 +31,40 @@ type Props = {
   initialTab?: Tab;
 };
 
+// সংরক্ষিত টপিক: পড়া যায়, অথবা এখন পাওয়া যাচ্ছে না (বন্ধ, Draft, লুকানো বা মুছে ফেলা)
+type SavedTopic =
+  | { kind: "available"; slug: string; subject: Subject; chapter: Chapter; topic: Topic }
+  | { kind: "unavailable"; slug: string; name: string; context: string; reason: "closed" | "other" };
+
 // সংরক্ষিত প্রশ্ন নিয়ে পরীক্ষায় একবারে সর্বোচ্চ এতগুলো প্রশ্ন
 const SAVED_PRACTICE_MAX = 30;
 const ALL = "all";
 
-// সব টপিকের সমতল তালিকা (বিষয় ও অধ্যায়সহ)
-const allTopics = allSubjects.flatMap((subject) =>
-  subject.chapters.flatMap((chapter) =>
-    chapter.topics.map((topic) => ({ subject, chapter, topic })),
-  ),
-);
+// একটি সংরক্ষিত টপিক এখন শিক্ষার্থী পড়তে পারে কিনা যাচাই করে
+function resolveSavedTopic(slug: string): SavedTopic {
+  const refs = allSubjects.flatMap((subject) =>
+    subject.chapters.flatMap((chapter) =>
+      chapter.topics.filter((t) => t.slug === slug).map((topic) => ({ subject, chapter, topic })),
+    ),
+  );
+
+  if (refs.length > 0) {
+    // একাধিক বিষয়ে থাকলে মূল সংযোগের অধ্যায়, নইলে প্রথমটি
+    const primaryChapter = getTopicPlacements(slug).find((p) => p.placement.primary)?.chapter.slug;
+    const ref = refs.find((r) => r.chapter.slug === primaryChapter) ?? refs[0];
+    return { kind: "available", slug, ...ref };
+  }
+
+  const record = getTopicRecord(slug);
+  const place = getTopicPlacements(slug)[0];
+  return {
+    kind: "unavailable",
+    slug,
+    name: record?.name ?? "মুছে ফেলা টপিক",
+    context: place ? `${place.subject.name} · ${place.chapter.name}` : "",
+    reason: record?.status === "closed" ? "closed" : "other",
+  };
+}
 
 export function BookmarksView({ initialTab = "topics" }: Props) {
   const topicProgress = useStudyProgress();
@@ -44,10 +76,9 @@ export function BookmarksView({ initialTab = "topics" }: Props) {
   const [subjectFilter, setSubjectFilter] = useState(ALL);
   const [reportTarget, setReportTarget] = useState<string | null>(null);
 
-  // সংরক্ষিত টপিক
-  const savedTopics = allTopics.filter(({ subject, topic }) =>
-    topicProgress.isBookmarked(subject.slug, topic.slug),
-  );
+  // সংরক্ষিত টপিক: সবচেয়ে নতুন সংরক্ষণ আগে, বন্ধ বা লুকানো টপিকসহ
+  const savedTopics = [...topicProgress.bookmarkedSlugs].reverse().map(resolveSavedTopic);
+  const unavailableCount = savedTopics.filter((t) => t.kind === "unavailable").length;
 
   // সংরক্ষিত প্রশ্ন: সবচেয়ে নতুন সংরক্ষণ আগে
   const savedQuestionIds = useMemo(
@@ -101,8 +132,10 @@ export function BookmarksView({ initialTab = "topics" }: Props) {
         <div>
           <h1 className="font-display text-2xl font-bold">বুকমার্ক</h1>
           <p className="text-sm text-muted-foreground">
-            {toBanglaNumber(savedTopics.length)}টি টপিক · {toBanglaNumber(savedQuestionIds.length)}টি
-            প্রশ্ন সংরক্ষিত
+            {toBanglaNumber(savedTopics.length)}টি টপিক
+            {unavailableCount > 0 && ` (এর মধ্যে ${toBanglaNumber(unavailableCount)}টি এখন পড়া যাচ্ছে না)`}
+            {" · "}
+            {toBanglaNumber(savedQuestionIds.length)}টি প্রশ্ন সংরক্ষিত
           </p>
         </div>
       </div>
@@ -138,37 +171,73 @@ export function BookmarksView({ initialTab = "topics" }: Props) {
           </div>
         ) : (
           <ul className="space-y-3">
-            {savedTopics.map(({ subject, chapter, topic }) => (
-              <li
-                key={`${subject.slug}/${topic.slug}`}
-                className="flex items-center gap-3 rounded-xl border border-border bg-card p-4"
-              >
-                <span
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-2xl"
-                  style={{ backgroundColor: `${subject.color}1a` }}
+            {savedTopics.map((item) =>
+              item.kind === "available" ? (
+                <li
+                  key={item.slug}
+                  className="flex items-center gap-3 rounded-xl border border-border bg-card p-4"
                 >
-                  {subject.icon}
-                </span>
-                <Link href={`/subjects/${subject.slug}/${topic.slug}`} className="min-w-0 flex-1">
-                  <p className="flex items-center gap-2 font-semibold hover:text-primary">
-                    <span className="truncate">{topic.name}</span>
-                    {topicProgress.isCompleted(subject.slug, topic.slug) && (
-                      <CheckCircle2 size={14} className="shrink-0 text-emerald-600" />
-                    )}
-                  </p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {subject.name} · {chapter.name}
-                  </p>
-                </Link>
-                <button
-                  onClick={() => topicProgress.toggleBookmarked(subject.slug, topic.slug)}
-                  aria-label={`${topic.name} বুকমার্ক থেকে সরান`}
-                  className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-red-500"
+                  <span
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-2xl"
+                    style={{ backgroundColor: `${item.subject.color}1a` }}
+                  >
+                    {item.subject.icon}
+                  </span>
+                  <Link
+                    href={`/subjects/${item.subject.slug}/${item.topic.slug}`}
+                    className="min-w-0 flex-1"
+                  >
+                    <p className="flex items-center gap-2 font-semibold hover:text-primary">
+                      <span className="truncate">{item.topic.name}</span>
+                      {topicProgress.isCompleted(item.subject.slug, item.topic.slug) && (
+                        <CheckCircle2 size={14} className="shrink-0 text-emerald-600" />
+                      )}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {item.subject.name} · {item.chapter.name}
+                    </p>
+                  </Link>
+                  <button
+                    onClick={() => topicProgress.toggleBookmarkedSlug(item.slug)}
+                    aria-label={`${item.topic.name} বুকমার্ক থেকে সরান`}
+                    className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-red-500"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </li>
+              ) : (
+                // বন্ধ বা অনুপলব্ধ টপিক: ধূসর, লিংক নেই, তবে বুকমার্ক সরানো যায়
+                <li
+                  key={item.slug}
+                  className="flex items-center gap-3 rounded-xl border border-dashed border-border bg-muted/50 p-4"
                 >
-                  <Trash2 size={16} />
-                </button>
-              </li>
-            ))}
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                    <Lock size={18} />
+                  </span>
+                  <div className="min-w-0 flex-1 opacity-70">
+                    <p className="flex flex-wrap items-center gap-2 font-semibold">
+                      <span className="truncate">{item.name}</span>
+                      <span className="rounded bg-red-100 px-1.5 py-0.5 text-[11px] font-medium text-red-700 dark:bg-red-950 dark:text-red-300">
+                        {item.reason === "closed" ? "বন্ধ আছে" : "এখন পাওয়া যাচ্ছে না"}
+                      </span>
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {item.context && `${item.context} · `}
+                      {item.reason === "closed"
+                        ? "আবার চালু হলে এখানে পড়তে পারবেন"
+                        : "পাওয়া গেলে এখানে পড়তে পারবেন"}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => topicProgress.toggleBookmarkedSlug(item.slug)}
+                    aria-label={`${item.name} বুকমার্ক থেকে সরান`}
+                    className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-red-500"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </li>
+              ),
+            )}
           </ul>
         ))}
 

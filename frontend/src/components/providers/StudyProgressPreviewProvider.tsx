@@ -10,9 +10,17 @@ type StudyProgressValue = {
   isBookmarked: (subjectSlug: string, topicSlug: string) => boolean;
   toggleCompleted: (subjectSlug: string, topicSlug: string) => void;
   toggleBookmarked: (subjectSlug: string, topicSlug: string) => void;
+  // সংরক্ষিত টপিকের স্লাগের তালিকা (সংরক্ষণের ক্রমে, শেষেরটি সবচেয়ে নতুন)।
+  // এতে বন্ধ বা লুকানো টপিকও থাকে, তাই বুকমার্ক পেজ সেগুলো "বন্ধ আছে" দেখাতে পারে।
+  bookmarkedSlugs: string[];
+  toggleBookmarkedSlug: (topicSlug: string) => void;
 };
 
 const StudyProgressContext = createContext<StudyProgressValue | null>(null);
+
+// ডেমো: "বাংলাদেশের নদ-নদী" টপিকটি বন্ধ হওয়ার আগে শিক্ষার্থী বুকমার্ক করে রেখেছিলেন,
+// যাতে বন্ধ টপিকের বুকমার্ক কেমন দেখায় তা দেখা যায়
+const initialBookmarks = ["bd-rivers", ...demoUserState.bookmarked];
 
 // তালিকায় চাবি থাকলে বাদ দেয়, না থাকলে যোগ করে
 function toggleInList(list: string[], key: string): string[] {
@@ -21,13 +29,15 @@ function toggleInList(list: string[], key: string): string[] {
 
 export function StudyProgressPreviewProvider({ children }: { children: React.ReactNode }) {
   const [completed, setCompleted] = useState<string[]>(demoUserState.completed);
-  const [bookmarked, setBookmarked] = useState<string[]>(demoUserState.bookmarked);
+  const [bookmarked, setBookmarked] = useState<string[]>(initialBookmarks);
 
   const value: StudyProgressValue = {
     isCompleted: (s, t) => completed.includes(topicKey(s, t)),
     isBookmarked: (s, t) => bookmarked.includes(topicKey(s, t)),
     toggleCompleted: (s, t) => setCompleted((prev) => toggleInList(prev, topicKey(s, t))),
     toggleBookmarked: (s, t) => setBookmarked((prev) => toggleInList(prev, topicKey(s, t))),
+    bookmarkedSlugs: bookmarked,
+    toggleBookmarkedSlug: (slug) => setBookmarked((prev) => toggleInList(prev, slug)),
   };
 
   return (
