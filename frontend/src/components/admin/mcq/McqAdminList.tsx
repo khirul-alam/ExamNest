@@ -189,13 +189,12 @@ export function McqAdminList() {
               </span>
             )}
           </Link>
-          <span
-            aria-disabled="true"
-            title="ধাপ ১১(খ)-তে আসছে"
-            className="flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-dashed border-border px-3 py-2 text-sm text-muted-foreground"
+          <Link
+            href="/admin/mcq/import"
+            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-muted"
           >
-            <Upload size={14} /> CSV ইমপোর্ট (শীঘ্রই)
-          </span>
+            <Upload size={14} /> CSV ইমপোর্ট
+          </Link>
           <Link
             href="/admin/mcq/new"
             className="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
