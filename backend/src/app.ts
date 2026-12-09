@@ -9,6 +9,7 @@ import { toNodeHandler } from "better-auth/node";
 import { env, isProduction } from "./config/env.js";
 import { getAuth } from "./lib/auth.js";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
+import { requireAdmin } from "./middleware/require-role.js";
 import { adminRouter } from "./modules/admin/admin.routes.js";
 
 // ডাটাবেজ ও auth চালু হওয়ার পর এটি ডাকতে হবে
@@ -37,7 +38,11 @@ export function createApp() {
   // ⚠️ Better Auth হ্যান্ডলার অবশ্যই express.json()-এর আগে; Express 5-এ ওয়াইল্ডকার্ড *splat
   app.all("/api/auth/*splat", toNodeHandler(getAuth()));
 
-  // JSON বডির সীমা (CSV ইমপোর্টের জন্য আলাদা বড় সীমা পরে সেই রুটে বসবে)
+  // CSV ইমপোর্টের জন্য বড় বডির সীমা: শুধু লগইন করা অ্যাডমিনের জন্য (আগে যাচাই, তারপর বড় বডি পড়া)।
+  // ⚠️ এটি অবশ্যই নিচের সাধারণ express.json()-এর আগে থাকতে হবে।
+  app.use("/api/admin/mcqs/import", ...requireAdmin, express.json({ limit: "8mb" }));
+
+  // অন্য সব রুটে JSON বডির সীমা ছোট
   app.use(express.json({ limit: "100kb" }));
   app.use(cookieParser());
 

@@ -1,0 +1,1486 @@
+{
+  "subjects": [
+    {
+      "slug": "bangla-language-literature",
+      "name": "বাংলা ভাষা ও সাহিত্য",
+      "nameEn": "Bangla Language and Literature",
+      "icon": "📖",
+      "color": "#dc2626",
+      "description": "",
+      "access": "free",
+      "active": true,
+      "order": 1
+    },
+    {
+      "slug": "english-language-literature",
+      "name": "English Language and Literature",
+      "nameEn": "English Language and Literature",
+      "icon": "🔤",
+      "color": "#2563eb",
+      "description": "",
+      "access": "free",
+      "active": true,
+      "order": 2
+    },
+    {
+      "slug": "bangladesh-affairs",
+      "name": "বাংলাদেশ বিষয়াবলি",
+      "nameEn": "Bangladesh Affairs",
+      "icon": "🇧🇩",
+      "color": "#16a34a",
+      "description": "",
+      "access": "free",
+      "active": true,
+      "order": 3
+    },
+    {
+      "slug": "international-affairs",
+      "name": "আন্তর্জাতিক বিষয়াবলি",
+      "nameEn": "International Affairs",
+      "icon": "🌍",
+      "color": "#7c3aed",
+      "description": "",
+      "access": "free",
+      "active": true,
+      "order": 4
+    },
+    {
+      "slug": "geography-environment",
+      "name": "ভূগোল, পরিবেশ ও দুর্যোগ ব্যবস্থাপনা",
+      "nameEn": "Geography, Environment and Disaster Management",
+      "icon": "🗺️",
+      "color": "#059669",
+      "description": "",
+      "access": "free",
+      "active": true,
+      "order": 5
+    },
+    {
+      "slug": "general-science",
+      "name": "সাধারণ বিজ্ঞান",
+      "nameEn": "General Science",
+      "icon": "🔬",
+      "color": "#0891b2",
+      "description": "",
+      "access": "free",
+      "active": true,
+      "order": 6
+    },
+    {
+      "slug": "computer-it",
+      "name": "কম্পিউটার ও তথ্য প্রযুক্তি",
+      "nameEn": "Computer and Information Technology",
+      "icon": "💻",
+      "color": "#0d6e4f",
+      "description": "",
+      "access": "free",
+      "active": true,
+      "order": 7
+    },
+    {
+      "slug": "mathematical-reasoning",
+      "name": "গাণিতিক যুক্তি",
+      "nameEn": "Mathematical Reasoning",
+      "icon": "🧮",
+      "color": "#d97706",
+      "description": "",
+      "access": "free",
+      "active": true,
+      "order": 8
+    },
+    {
+      "slug": "mental-skills",
+      "name": "মানসিক দক্ষতা",
+      "nameEn": "Mental Skills",
+      "icon": "🧠",
+      "color": "#be185d",
+      "description": "",
+      "access": "free",
+      "active": true,
+      "order": 9
+    },
+    {
+      "slug": "ethics-governance",
+      "name": "নৈতিকতা, মূল্যবোধ ও সুশাসন",
+      "nameEn": "Ethics, Values and Good Governance",
+      "icon": "⚖️",
+      "color": "#6d28d9",
+      "description": "",
+      "access": "free",
+      "active": true,
+      "order": 10
+    }
+  ],
+  "chapters": [
+    {
+      "slug": "history-liberation-war",
+      "subjectSlug": "bangladesh-affairs",
+      "name": "বাংলাদেশের ইতিহাস ও মুক্তিযুদ্ধ",
+      "order": 1,
+      "status": "published"
+    },
+    {
+      "slug": "constitution",
+      "subjectSlug": "bangladesh-affairs",
+      "name": "বাংলাদেশের সংবিধান",
+      "order": 2,
+      "status": "published"
+    },
+    {
+      "slug": "economy",
+      "subjectSlug": "bangladesh-affairs",
+      "name": "বাংলাদেশের অর্থনীতি",
+      "order": 3,
+      "status": "published"
+    },
+    {
+      "slug": "language-literature-history",
+      "subjectSlug": "bangla-language-literature",
+      "name": "ভাষা ও সাহিত্যের ইতিহাস",
+      "order": 1,
+      "status": "published"
+    },
+    {
+      "slug": "bd-geography",
+      "subjectSlug": "geography-environment",
+      "name": "বাংলাদেশের ভূগোল",
+      "order": 1,
+      "status": "published"
+    }
+  ],
+  "topics": [
+    {
+      "slug": "language-movement",
+      "name": "ভাষা আন্দোলন",
+      "status": "published",
+      "important": "বাংলাকে রাষ্ট্রভাষা করার দাবিতে ১৯৫২ সালের ২১ ফেব্রুয়ারি ঢাকা বিশ্ববিদ্যালয়ের ছাত্ররা ১৪৪ ধারা ভেঙে মিছিল বের করে। পুলিশের গুলিতে সালাম, বরকত, রফিক, জব্বার শহীদ হন।",
+      "content": "ভাষা আন্দোলন ছিল তৎকালীন পূর্ব পাকিস্তানে সংঘটিত একটি সাংস্কৃতিক ও রাজনৈতিক আন্দোলন। ১৯৪৮ সালে পাকিস্তান সরকার ঘোষণা দেয় যে উর্দুই হবে পাকিস্তানের একমাত্র রাষ্ট্রভাষা।\n\nএর প্রতিবাদে পূর্ব পাকিস্তানের বাংলাভাষী মানুষ আন্দোলন শুরু করে। ১৯৫২ সালের ২১ ফেব্রুয়ারি এই আন্দোলন চরম আকার ধারণ করে।",
+      "shortcut": "শহীদদের নাম মনে রাখার কৌশল এখানে যুক্ত হবে (ডেমো টেক্সট, প্রকাশের আগে যাচাই করতে হবে)।",
+      "bcsNote": "📌 সাল, তারিখ ও শহীদদের নাম বিশেষভাবে মনে রাখুন। (ডেমো নোট, প্রকাশের আগে যাচাই করতে হবে।)",
+      "updatedAt": 1796812040081
+    },
+    {
+      "slug": "liberation-war-background",
+      "name": "মুক্তিযুদ্ধের পটভূমি",
+      "status": "published",
+      "important": "",
+      "content": "",
+      "shortcut": "",
+      "bcsNote": "",
+      "updatedAt": 1796812040081
+    },
+    {
+      "slug": "liberation-war-1971",
+      "name": "১৯৭১ সালের মুক্তিযুদ্ধ",
+      "status": "published",
+      "important": "",
+      "content": "",
+      "shortcut": "",
+      "bcsNote": "",
+      "updatedAt": 1796812040081
+    },
+    {
+      "slug": "constitution-principles",
+      "name": "সংবিধানের মূলনীতি",
+      "status": "published",
+      "important": "",
+      "content": "",
+      "shortcut": "",
+      "bcsNote": "",
+      "updatedAt": 1796812040081
+    },
+    {
+      "slug": "fundamental-rights",
+      "name": "মৌলিক অধিকার",
+      "status": "published",
+      "important": "",
+      "content": "",
+      "shortcut": "",
+      "bcsNote": "",
+      "updatedAt": 1796812040081
+    },
+    {
+      "slug": "national-economy-structure",
+      "name": "জাতীয় অর্থনীতির কাঠামো",
+      "status": "published",
+      "important": "",
+      "content": "",
+      "shortcut": "",
+      "bcsNote": "",
+      "updatedAt": 1796812040081
+    },
+    {
+      "slug": "parliament-structure",
+      "name": "জাতীয় সংসদের গঠন",
+      "status": "draft",
+      "important": "",
+      "content": "",
+      "shortcut": "",
+      "bcsNote": "",
+      "updatedAt": 1796812040081
+    },
+    {
+      "slug": "bd-rivers",
+      "name": "বাংলাদেশের নদ-নদী",
+      "status": "closed",
+      "closedReason": "ডেমো: তথ্য যাচাই চলছে",
+      "important": "",
+      "content": "",
+      "shortcut": "",
+      "bcsNote": "",
+      "updatedAt": 1796812040081
+    },
+    {
+      "slug": "banking-basics",
+      "name": "ব্যাংকিং ব্যবস্থার ধারণা",
+      "status": "published",
+      "important": "",
+      "content": "",
+      "shortcut": "",
+      "bcsNote": "",
+      "updatedAt": 1796812040081
+    }
+  ],
+  "placements": [
+    {
+      "chapterSlug": "history-liberation-war",
+      "topicSlug": "language-movement",
+      "order": 1,
+      "visible": true,
+      "primary": true
+    },
+    {
+      "chapterSlug": "history-liberation-war",
+      "topicSlug": "liberation-war-background",
+      "order": 2,
+      "visible": true,
+      "primary": true
+    },
+    {
+      "chapterSlug": "history-liberation-war",
+      "topicSlug": "liberation-war-1971",
+      "order": 3,
+      "visible": true,
+      "primary": true
+    },
+    {
+      "chapterSlug": "constitution",
+      "topicSlug": "constitution-principles",
+      "order": 1,
+      "visible": true,
+      "primary": true
+    },
+    {
+      "chapterSlug": "constitution",
+      "topicSlug": "fundamental-rights",
+      "order": 2,
+      "visible": true,
+      "primary": true
+    },
+    {
+      "chapterSlug": "constitution",
+      "topicSlug": "parliament-structure",
+      "order": 3,
+      "visible": true,
+      "primary": true
+    },
+    {
+      "chapterSlug": "economy",
+      "topicSlug": "national-economy-structure",
+      "order": 1,
+      "visible": true,
+      "primary": true
+    },
+    {
+      "chapterSlug": "language-literature-history",
+      "topicSlug": "language-movement",
+      "order": 1,
+      "visible": true,
+      "primary": false
+    },
+    {
+      "chapterSlug": "bd-geography",
+      "topicSlug": "bd-rivers",
+      "order": 1,
+      "visible": true,
+      "primary": true
+    }
+  ],
+  "mcqs": [
+    {
+      "id": "e1",
+      "text": "বাংলাদেশের মুক্তিযুদ্ধ কত সালে সংঘটিত হয়?",
+      "options": [
+        "১৯৬৯",
+        "১৯৭০",
+        "১৯৭১",
+        "১৯৭২"
+      ],
+      "correctIndex": 2,
+      "explanation": "বাংলাদেশের মুক্তিযুদ্ধ ১৯৭১ সালের ২৬ মার্চ শুরু হয়ে ১৬ ডিসেম্বর শেষ হয়।",
+      "bookReference": "",
+      "primarySubjectSlug": "bangladesh-affairs",
+      "topicSlugs": [
+        "liberation-war-1971"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "e2",
+      "text": "বাংলাদেশের সংবিধান কত তারিখে কার্যকর হয়?",
+      "options": [
+        "২৬ মার্চ ১৯৭২",
+        "১৬ ডিসেম্বর ১৯৭২",
+        "৪ নভেম্বর ১৯৭২",
+        "৭ মার্চ ১৯৭২"
+      ],
+      "correctIndex": 1,
+      "explanation": "সংবিধান গৃহীত হয় ৪ নভেম্বর ১৯৭২ এবং কার্যকর হয় ১৬ ডিসেম্বর ১৯৭২।",
+      "bookReference": "বাংলাদেশের সংবিধান (ডেমো রেফারেন্স)",
+      "primarySubjectSlug": "bangladesh-affairs",
+      "topicSlugs": [
+        "constitution-principles"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "e3",
+      "text": "UNESCO কত সালে ২১ ফেব্রুয়ারিকে আন্তর্জাতিক মাতৃভাষা দিবস ঘোষণা করে?",
+      "options": [
+        "১৯৯৭",
+        "১৯৯৮",
+        "১৯৯৯",
+        "২০০০"
+      ],
+      "correctIndex": 2,
+      "explanation": "১৯৯৯ সালের ১৭ নভেম্বর UNESCO এই ঘোষণা দেয়।",
+      "bookReference": "",
+      "primarySubjectSlug": "bangladesh-affairs",
+      "topicSlugs": [
+        "language-movement"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "e4",
+      "text": "বাংলাদেশের জাতীয় সংসদে মোট আসন সংখ্যা কত?",
+      "options": [
+        "৩০০",
+        "৩১০",
+        "৩৫০",
+        "৪০০"
+      ],
+      "correctIndex": 2,
+      "explanation": "৩০০টি নির্বাচিত ও ৫০টি সংরক্ষিত আসন মিলিয়ে মোট ৩৫০টি।",
+      "bookReference": "",
+      "primarySubjectSlug": "bangladesh-affairs",
+      "topicSlugs": [
+        "constitution-principles"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "e5",
+      "text": "\"আমার সোনার বাংলা\" গানটির রচয়িতা কে?",
+      "options": [
+        "কাজী নজরুল ইসলাম",
+        "রবীন্দ্রনাথ ঠাকুর",
+        "জীবনানন্দ দাশ",
+        "সুকান্ত ভট্টাচার্য"
+      ],
+      "correctIndex": 1,
+      "explanation": "গানটির রচয়িতা রবীন্দ্রনাথ ঠাকুর।",
+      "bookReference": "",
+      "primarySubjectSlug": "bangla-language-literature",
+      "topicSlugs": [
+        "national-song"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "e6",
+      "text": "পৃথিবীর বৃহত্তম ব-দ্বীপ কোনটি?",
+      "options": [
+        "নীলনদ ব-দ্বীপ",
+        "আমাজন ব-দ্বীপ",
+        "গঙ্গা-ব্রহ্মপুত্র ব-দ্বীপ",
+        "মিসিসিপি ব-দ্বীপ"
+      ],
+      "correctIndex": 2,
+      "explanation": "গঙ্গা-ব্রহ্মপুত্র ব-দ্বীপ পৃথিবীর বৃহত্তম ব-দ্বীপ।",
+      "bookReference": "",
+      "primarySubjectSlug": "geography-environment",
+      "topicSlugs": [
+        "deltas"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "e7",
+      "text": "বাংলাদেশের কোন জেলায় সবচেয়ে বেশি চা উৎপাদিত হয়?",
+      "options": [
+        "সিলেট",
+        "মৌলভীবাজার",
+        "হবিগঞ্জ",
+        "চট্টগ্রাম"
+      ],
+      "correctIndex": 1,
+      "explanation": "মৌলভীবাজার জেলায় সবচেয়ে বেশি চা-বাগান রয়েছে।",
+      "bookReference": "",
+      "primarySubjectSlug": "geography-environment",
+      "topicSlugs": [
+        "agriculture"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "e8",
+      "text": "বিশ্বের সবচেয়ে বড় লিখিত সংবিধান কোন দেশের?",
+      "options": [
+        "যুক্তরাষ্ট্র",
+        "ভারত",
+        "চীন",
+        "রাশিয়া"
+      ],
+      "correctIndex": 1,
+      "explanation": "ভারতের সংবিধান কোনো সার্বভৌম রাষ্ট্রের সবচেয়ে বড় লিখিত সংবিধান।",
+      "bookReference": "",
+      "primarySubjectSlug": "international-affairs",
+      "topicSlugs": [
+        "constitutions"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "e9",
+      "text": "বাংলাদেশের জাতীয় ফুল কোনটি?",
+      "options": [
+        "গোলাপ",
+        "শাপলা",
+        "শিউলি",
+        "কৃষ্ণচূড়া"
+      ],
+      "correctIndex": 1,
+      "explanation": "বাংলাদেশের জাতীয় ফুল শাপলা।",
+      "bookReference": "",
+      "primarySubjectSlug": "bangladesh-affairs",
+      "topicSlugs": [
+        "national-symbols"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "e10",
+      "text": "বাংলাদেশের স্বাধীনতা দিবস কবে?",
+      "options": [
+        "২১ ফেব্রুয়ারি",
+        "২৬ মার্চ",
+        "১৬ ডিসেম্বর",
+        "১৭ এপ্রিল"
+      ],
+      "correctIndex": 1,
+      "explanation": "২৬ মার্চ স্বাধীনতা দিবস, ১৬ ডিসেম্বর বিজয় দিবস।",
+      "bookReference": "",
+      "primarySubjectSlug": "bangladesh-affairs",
+      "topicSlugs": [
+        "liberation-war-1971"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "e11",
+      "text": "পানির রাসায়নিক সংকেত কোনটি?",
+      "options": [
+        "CO₂",
+        "H₂O",
+        "O₂",
+        "NaCl"
+      ],
+      "correctIndex": 1,
+      "explanation": "পানির অণুতে দুটি হাইড্রোজেন ও একটি অক্সিজেন পরমাণু থাকে।",
+      "bookReference": "",
+      "primarySubjectSlug": "general-science",
+      "topicSlugs": [
+        "chemistry-basics"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "e12",
+      "text": "২০০-এর ১৫% কত?",
+      "options": [
+        "২০",
+        "৩০",
+        "৪০",
+        "৫০"
+      ],
+      "correctIndex": 1,
+      "explanation": "২০০ × ১৫ ÷ ১০০ = ৩০।",
+      "bookReference": "",
+      "primarySubjectSlug": "mathematical-reasoning",
+      "topicSlugs": [
+        "percentage"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "e13",
+      "text": "The plural form of 'child' is ____.",
+      "options": [
+        "childs",
+        "childes",
+        "children",
+        "childrens"
+      ],
+      "correctIndex": 2,
+      "explanation": "'Child'-এর বহুবচন irregular: children।",
+      "bookReference": "",
+      "primarySubjectSlug": "english-language-literature",
+      "topicSlugs": [
+        "grammar-plurals"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "e14",
+      "text": "CPU-এর পূর্ণরূপ কী?",
+      "options": [
+        "Central Processing Unit",
+        "Computer Personal Unit",
+        "Central Program Utility",
+        "Control Processing Unit"
+      ],
+      "correctIndex": 0,
+      "explanation": "CPU = Central Processing Unit, কম্পিউটারের প্রধান প্রক্রিয়াকরণ অংশ।",
+      "bookReference": "",
+      "primarySubjectSlug": "computer-it",
+      "topicSlugs": [
+        "hardware-basics"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "e15",
+      "text": "জাতিসংঘের সদর দপ্তর কোথায় অবস্থিত?",
+      "options": [
+        "জেনেভা",
+        "প্যারিস",
+        "লন্ডন",
+        "নিউইয়র্ক"
+      ],
+      "correctIndex": 3,
+      "explanation": "জাতিসংঘের সদর দপ্তর যুক্তরাষ্ট্রের নিউইয়র্কে।",
+      "bookReference": "",
+      "primarySubjectSlug": "international-affairs",
+      "topicSlugs": [
+        "united-nations"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "py1",
+      "text": "বাংলাদেশের সংবিধানে মোট কয়টি অনুচ্ছেদ রয়েছে?",
+      "options": [
+        "১৫০",
+        "১৫৩",
+        "১৫৬",
+        "১৬০"
+      ],
+      "correctIndex": 1,
+      "explanation": "বাংলাদেশের সংবিধানে মোট ১৫৩টি অনুচ্ছেদ রয়েছে।",
+      "bookReference": "",
+      "primarySubjectSlug": "bangladesh-affairs",
+      "topicSlugs": [
+        "constitution-principles"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [
+        {
+          "examId": "bcs-2022-admin",
+          "order": 1
+        },
+        {
+          "examId": "bcs-2021-admin",
+          "order": 3
+        },
+        {
+          "examId": "badc-2022-ad",
+          "order": 1
+        },
+        {
+          "examId": "bank-2024",
+          "order": 5
+        }
+      ],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "py2",
+      "text": "বাংলাদেশের জাতীয় কবি কে?",
+      "options": [
+        "রবীন্দ্রনাথ ঠাকুর",
+        "কাজী নজরুল ইসলাম",
+        "জসীমউদ্দীন",
+        "জীবনানন্দ দাশ"
+      ],
+      "correctIndex": 1,
+      "explanation": "কাজী নজরুল ইসলাম বাংলাদেশের জাতীয় কবি।",
+      "bookReference": "",
+      "primarySubjectSlug": "bangla-language-literature",
+      "topicSlugs": [
+        "bengali-poets"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [
+        {
+          "examId": "badc-2022-office",
+          "order": 1
+        },
+        {
+          "examId": "ntrca-2023",
+          "order": 3
+        },
+        {
+          "examId": "ntrca-2021",
+          "order": 2
+        },
+        {
+          "examId": "primary-2024",
+          "order": 1
+        }
+      ],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "py3",
+      "text": "পৃথিবীর সবচেয়ে বড় মহাসাগর কোনটি?",
+      "options": [
+        "আটলান্টিক",
+        "ভারত",
+        "প্রশান্ত",
+        "উত্তর"
+      ],
+      "correctIndex": 2,
+      "explanation": "প্রশান্ত মহাসাগর পৃথিবীর সবচেয়ে বড় ও গভীরতম মহাসাগর।",
+      "bookReference": "",
+      "primarySubjectSlug": "geography-environment",
+      "topicSlugs": [
+        "oceans"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [
+        {
+          "examId": "bcs-2022-admin",
+          "order": 5
+        },
+        {
+          "examId": "bank-2022",
+          "order": 1
+        }
+      ],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "py4",
+      "text": "জাতিসংঘ প্রতিষ্ঠিত হয় কত সালে?",
+      "options": [
+        "১৯৪৩",
+        "১৯৪৫",
+        "১৯৪৮",
+        "১৯৫০"
+      ],
+      "correctIndex": 1,
+      "explanation": "১৯৪৫ সালের ২৪ অক্টোবর জাতিসংঘ আনুষ্ঠানিকভাবে যাত্রা শুরু করে।",
+      "bookReference": "",
+      "primarySubjectSlug": "international-affairs",
+      "topicSlugs": [
+        "united-nations"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [
+        {
+          "examId": "bcs-2022-admin",
+          "order": 2
+        },
+        {
+          "examId": "bcs-2022-tech",
+          "order": 3
+        },
+        {
+          "examId": "bcs-2021-admin",
+          "order": 1
+        },
+        {
+          "examId": "badc-2023-ad",
+          "order": 1
+        },
+        {
+          "examId": "ntrca-2021",
+          "order": 5
+        }
+      ],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "py5",
+      "text": "বাংলাদেশ কত সালে জাতিসংঘের সদস্যপদ লাভ করে?",
+      "options": [
+        "১৯৭২",
+        "১৯৭৩",
+        "১৯৭৪",
+        "১৯৭৫"
+      ],
+      "correctIndex": 2,
+      "explanation": "১৯৭৪ সালের ১৭ সেপ্টেম্বর বাংলাদেশ জাতিসংঘের সদস্যপদ পায়।",
+      "bookReference": "",
+      "primarySubjectSlug": "international-affairs",
+      "topicSlugs": [
+        "united-nations"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [
+        {
+          "examId": "bcs-2021-admin",
+          "order": 2
+        },
+        {
+          "examId": "badc-2023-ad",
+          "order": 2
+        },
+        {
+          "examId": "ntrca-2023",
+          "order": 1
+        }
+      ],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "py6",
+      "text": "মানবদেহের সবচেয়ে বড় অঙ্গ কোনটি?",
+      "options": [
+        "যকৃৎ",
+        "ফুসফুস",
+        "ত্বক",
+        "হৃৎপিণ্ড"
+      ],
+      "correctIndex": 2,
+      "explanation": "ত্বক মানবদেহের সবচেয়ে বড় অঙ্গ।",
+      "bookReference": "",
+      "primarySubjectSlug": "general-science",
+      "topicSlugs": [
+        "human-body"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [
+        {
+          "examId": "bank-2022",
+          "order": 3
+        },
+        {
+          "examId": "railway-2019",
+          "order": 1
+        }
+      ],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "py7",
+      "text": "DNA-এর পূর্ণরূপ কী?",
+      "options": [
+        "Deoxyribonucleic Acid",
+        "Diribonucleic Acid",
+        "Deoxyribose Nitrogen Acid",
+        "Dual Nucleic Acid"
+      ],
+      "correctIndex": 0,
+      "explanation": "DNA = Deoxyribonucleic Acid।",
+      "bookReference": "",
+      "primarySubjectSlug": "general-science",
+      "topicSlugs": [
+        "biology-basics"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [
+        {
+          "examId": "badc-2023-ad",
+          "order": 4
+        },
+        {
+          "examId": "primary-2024",
+          "order": 2
+        }
+      ],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "py8",
+      "text": "Antonym of 'Generous' is —",
+      "options": [
+        "Kind",
+        "Stingy",
+        "Rich",
+        "Brave"
+      ],
+      "correctIndex": 1,
+      "explanation": "'Generous'-এর বিপরীত শব্দ 'Stingy' (কৃপণ)।",
+      "bookReference": "",
+      "primarySubjectSlug": "english-language-literature",
+      "topicSlugs": [
+        "vocabulary"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [
+        {
+          "examId": "badc-2022-ad",
+          "order": 4
+        },
+        {
+          "examId": "ntrca-2021",
+          "order": 3
+        },
+        {
+          "examId": "bank-2022",
+          "order": 2
+        }
+      ],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "py9",
+      "text": "HTML-এর পূর্ণরূপ কী?",
+      "options": [
+        "HyperText Markup Language",
+        "High Text Machine Language",
+        "HyperText Markdown Language",
+        "Home Tool Markup Language"
+      ],
+      "correctIndex": 0,
+      "explanation": "HTML = HyperText Markup Language, ওয়েবপেজ তৈরির মার্কআপ ভাষা।",
+      "bookReference": "",
+      "primarySubjectSlug": "computer-it",
+      "topicSlugs": [
+        "web-basics"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [
+        {
+          "examId": "bcs-2022-tech",
+          "order": 1
+        },
+        {
+          "examId": "bank-2024",
+          "order": 3
+        }
+      ],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "py10",
+      "text": "৪৮-এর ২৫% কত?",
+      "options": [
+        "১০",
+        "১২",
+        "১৪",
+        "১৬"
+      ],
+      "correctIndex": 1,
+      "explanation": "৪৮ × ২৫ ÷ ১০০ = ১২।",
+      "bookReference": "",
+      "primarySubjectSlug": "mathematical-reasoning",
+      "topicSlugs": [
+        "percentage"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [
+        {
+          "examId": "badc-2022-office",
+          "order": 5
+        },
+        {
+          "examId": "bank-2022",
+          "order": 4
+        },
+        {
+          "examId": "railway-2019",
+          "order": 2
+        }
+      ],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "py11",
+      "text": "প্রথম আন্তর্জাতিক মাতৃভাষা দিবস কত সালে পালিত হয়?",
+      "options": [
+        "১৯৯৯",
+        "২০০০",
+        "২০০১",
+        "২০০২"
+      ],
+      "correctIndex": 1,
+      "explanation": "২০০০ সালের ২১ ফেব্রুয়ারি প্রথমবার আন্তর্জাতিক মাতৃভাষা দিবস পালিত হয়।",
+      "bookReference": "",
+      "primarySubjectSlug": "bangladesh-affairs",
+      "topicSlugs": [
+        "language-movement"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [
+        {
+          "examId": "bcs-2022-admin",
+          "order": 3
+        },
+        {
+          "examId": "badc-2022-ad",
+          "order": 2
+        },
+        {
+          "examId": "primary-2024",
+          "order": 6
+        }
+      ],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "py12",
+      "text": "আয়তনে বাংলাদেশের বৃহত্তম জেলা কোনটি?",
+      "options": [
+        "খুলনা",
+        "চট্টগ্রাম",
+        "রাঙ্গামাটি",
+        "সিলেট"
+      ],
+      "correctIndex": 2,
+      "explanation": "আয়তনে বাংলাদেশের সবচেয়ে বড় জেলা রাঙ্গামাটি।",
+      "bookReference": "",
+      "primarySubjectSlug": "geography-environment",
+      "topicSlugs": [
+        "bd-geography"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [
+        {
+          "examId": "bcs-2021-admin",
+          "order": 4
+        },
+        {
+          "examId": "ntrca-2023",
+          "order": 2
+        },
+        {
+          "examId": "ntrca-2021",
+          "order": 1
+        }
+      ],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "py13",
+      "text": "সুন্দরবন কত সালে ইউনেস্কোর বিশ্ব ঐতিহ্যের তালিকায় অন্তর্ভুক্ত হয়?",
+      "options": [
+        "১৯৮৫",
+        "১৯৯০",
+        "১৯৯৭",
+        "২০০৩"
+      ],
+      "correctIndex": 2,
+      "explanation": "১৯৯৭ সালে সুন্দরবন ইউনেস্কোর বিশ্ব ঐতিহ্যের তালিকায় স্থান পায়।",
+      "bookReference": "",
+      "primarySubjectSlug": "geography-environment",
+      "topicSlugs": [
+        "heritage"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [
+        {
+          "examId": "bcs-2022-admin",
+          "order": 4
+        },
+        {
+          "examId": "badc-2022-ad",
+          "order": 3
+        }
+      ],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "py14",
+      "text": "বাংলাদেশের জাতীয় পতাকার রং কোন দুটি?",
+      "options": [
+        "সবুজ ও লাল",
+        "লাল ও নীল",
+        "সবুজ ও হলুদ",
+        "লাল ও সাদা"
+      ],
+      "correctIndex": 0,
+      "explanation": "জাতীয় পতাকার জমিন গাঢ় সবুজ এবং মাঝখানে লাল বৃত্ত।",
+      "bookReference": "",
+      "primarySubjectSlug": "bangladesh-affairs",
+      "topicSlugs": [
+        "national-symbols"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [
+        {
+          "examId": "badc-2022-office",
+          "order": 2
+        },
+        {
+          "examId": "primary-2024",
+          "order": 3
+        },
+        {
+          "examId": "railway-2019",
+          "order": 4
+        }
+      ],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "py15",
+      "text": "বাংলাদেশের জাতীয় ফল কোনটি?",
+      "options": [
+        "আম",
+        "কাঁঠাল",
+        "লিচু",
+        "কলা"
+      ],
+      "correctIndex": 1,
+      "explanation": "বাংলাদেশের জাতীয় ফল কাঁঠাল।",
+      "bookReference": "",
+      "primarySubjectSlug": "bangladesh-affairs",
+      "topicSlugs": [
+        "national-symbols"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [
+        {
+          "examId": "badc-2022-office",
+          "order": 3
+        },
+        {
+          "examId": "primary-2024",
+          "order": 4
+        }
+      ],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "py16",
+      "text": "বাংলাদেশের জাতীয় মাছ কোনটি?",
+      "options": [
+        "রুই",
+        "কাতলা",
+        "ইলিশ",
+        "পাবদা"
+      ],
+      "correctIndex": 2,
+      "explanation": "বাংলাদেশের জাতীয় মাছ ইলিশ।",
+      "bookReference": "",
+      "primarySubjectSlug": "bangladesh-affairs",
+      "topicSlugs": [
+        "national-symbols"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [
+        {
+          "examId": "badc-2022-office",
+          "order": 4
+        },
+        {
+          "examId": "primary-2024",
+          "order": 5
+        }
+      ],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "py17",
+      "text": "সূর্যের নিকটতম গ্রহ কোনটি?",
+      "options": [
+        "শুক্র",
+        "বুধ",
+        "পৃথিবী",
+        "মঙ্গল"
+      ],
+      "correctIndex": 1,
+      "explanation": "বুধ গ্রহ সূর্যের সবচেয়ে কাছের গ্রহ।",
+      "bookReference": "",
+      "primarySubjectSlug": "general-science",
+      "topicSlugs": [
+        "solar-system"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [
+        {
+          "examId": "bcs-2022-tech",
+          "order": 4
+        },
+        {
+          "examId": "bank-2024",
+          "order": 1
+        }
+      ],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "py18",
+      "text": "Synonym of 'Rapid' is —",
+      "options": [
+        "Slow",
+        "Fast",
+        "Weak",
+        "Dull"
+      ],
+      "correctIndex": 1,
+      "explanation": "'Rapid'-এর সমার্থক শব্দ 'Fast' (দ্রুত)।",
+      "bookReference": "",
+      "primarySubjectSlug": "english-language-literature",
+      "topicSlugs": [
+        "vocabulary"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [
+        {
+          "examId": "badc-2023-ad",
+          "order": 3
+        },
+        {
+          "examId": "bank-2024",
+          "order": 2
+        }
+      ],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "py19",
+      "text": "২৫ × ১২ = কত?",
+      "options": [
+        "২৫০",
+        "২৮০",
+        "৩০০",
+        "৩২০"
+      ],
+      "correctIndex": 2,
+      "explanation": "২৫ × ১২ = ৩০০।",
+      "bookReference": "",
+      "primarySubjectSlug": "mathematical-reasoning",
+      "topicSlugs": [
+        "arithmetic"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [
+        {
+          "examId": "bcs-2022-tech",
+          "order": 5
+        },
+        {
+          "examId": "ntrca-2021",
+          "order": 4
+        },
+        {
+          "examId": "railway-2019",
+          "order": 3
+        }
+      ],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "py20",
+      "text": "RAM-এর পূর্ণরূপ কী?",
+      "options": [
+        "Random Access Memory",
+        "Read Access Memory",
+        "Rapid Active Memory",
+        "Run Access Memory"
+      ],
+      "correctIndex": 0,
+      "explanation": "RAM = Random Access Memory, কম্পিউটারের অস্থায়ী মেমোরি।",
+      "bookReference": "",
+      "primarySubjectSlug": "computer-it",
+      "topicSlugs": [
+        "hardware-basics"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [
+        {
+          "examId": "bcs-2022-tech",
+          "order": 2
+        },
+        {
+          "examId": "bank-2024",
+          "order": 4
+        }
+      ],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "py21",
+      "text": "বাংলাদেশের বিজয় দিবস কবে?",
+      "options": [
+        "২৬ মার্চ",
+        "১৬ ডিসেম্বর",
+        "২১ ফেব্রুয়ারি",
+        "১৭ এপ্রিল"
+      ],
+      "correctIndex": 1,
+      "explanation": "১৬ ডিসেম্বর বিজয় দিবস, ২৬ মার্চ স্বাধীনতা দিবস।",
+      "bookReference": "",
+      "primarySubjectSlug": "bangladesh-affairs",
+      "topicSlugs": [
+        "liberation-war-1971"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [
+        {
+          "examId": "bcs-2022-admin",
+          "order": 6
+        },
+        {
+          "examId": "badc-2023-ad",
+          "order": 5
+        }
+      ],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "py22",
+      "text": "বিশ্ব পরিবেশ দিবস কবে পালিত হয়?",
+      "options": [
+        "২২ এপ্রিল",
+        "৫ জুন",
+        "১৬ সেপ্টেম্বর",
+        "৮ মার্চ"
+      ],
+      "correctIndex": 1,
+      "explanation": "প্রতি বছর ৫ জুন বিশ্ব পরিবেশ দিবস পালিত হয়।",
+      "bookReference": "",
+      "primarySubjectSlug": "geography-environment",
+      "topicSlugs": [
+        "environment"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [
+        {
+          "examId": "badc-2022-ad",
+          "order": 5
+        },
+        {
+          "examId": "ntrca-2023",
+          "order": 5
+        }
+      ],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    },
+    {
+      "id": "py23",
+      "text": "'গীতাঞ্জলি' কাব্যগ্রন্থের রচয়িতা কে?",
+      "options": [
+        "কাজী নজরুল ইসলাম",
+        "রবীন্দ্রনাথ ঠাকুর",
+        "মাইকেল মধুসূদন দত্ত",
+        "জীবনানন্দ দাশ"
+      ],
+      "correctIndex": 1,
+      "explanation": "গীতাঞ্জলি রবীন্দ্রনাথ ঠাকুরের কাব্যগ্রন্থ।",
+      "bookReference": "",
+      "primarySubjectSlug": "bangla-language-literature",
+      "topicSlugs": [
+        "bengali-poets"
+      ],
+      "difficulty": "",
+      "source": "",
+      "tags": [],
+      "examLinks": [
+        {
+          "examId": "bcs-2021-admin",
+          "order": 5
+        },
+        {
+          "examId": "ntrca-2023",
+          "order": 4
+        }
+      ],
+      "status": "published",
+      "createdAt": 1796812040081,
+      "updatedAt": 1796812040081
+    }
+  ]
+}

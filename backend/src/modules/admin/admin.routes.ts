@@ -2,6 +2,7 @@
 import { Router } from "express";
 import { requireAdmin } from "../../middleware/require-role.js";
 import { contentRouter } from "../content/content.routes.js";
+import { mcqRouter } from "../content/mcq.routes.js";
 
 export const adminRouter = Router();
 
@@ -16,3 +17,6 @@ adminRouter.get("/me", (req, res) => {
 
 // বিষয়, অধ্যায়, টপিক ও সংযোগের API (/api/admin/subjects, /chapters, /topics ...)
 adminRouter.use(contentRouter);
+
+// MCQ ভান্ডার, ডুপ্লিকেট শনাক্তকরণ ও CSV ইমপোর্টের API (/api/admin/mcqs ...)
+adminRouter.use(mcqRouter);
