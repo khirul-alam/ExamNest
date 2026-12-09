@@ -1,49 +1,35 @@
 // backend/src/index.ts
-import "dotenv/config";
-import express from "express";
-import cors from "cors";
-import helmet from "helmet";
-import cookieParser from "cookie-parser";
-import mongoose from "mongoose";
-
-const app = express();
-
-// .env ফাইল থেকে কনফিগারেশন পড়া
-const PORT = Number(process.env.PORT) || 5000;
-const MONGODB_URI = process.env.MONGODB_URI;
-const CLIENT_URL = process.env.CLIENT_URL || "http://localhost:3000";
-
-// নিরাপত্তা হেডার যুক্ত করা
-app.use(helmet());
-
-// ফ্রন্টএন্ড থেকে কুকিসহ রিকোয়েস্ট গ্রহণের অনুমতি
-app.use(cors({ origin: CLIENT_URL, credentials: true }));
-
-app.use(express.json());
-app.use(cookieParser());
-
-// সার্ভার ও ডাটাবেজ ঠিক আছে কিনা পরীক্ষার রুট
-app.get("/api/health", (_req, res) => {
-  res.json({
-    status: "ok",
-    app: "ExamNest API",
-    db: mongoose.connection.readyState === 1 ? "connected" : "disconnected",
-  });
-});
+import { env } from "./config/env.js";
+import { connectDb, disconnectDb } from "./db/connect.js";
+import { initAuth } from "./lib/auth.js";
+import { createApp } from "./app.js";
 
 async function start() {
-  if (!MONGODB_URI) {
-    console.error("❌ .env ফাইলে MONGODB_URI পাওয়া যায়নি");
-    process.exit(1);
-  }
+  // ১) আগে ডাটাবেজ, ২) তারপর auth, ৩) তারপর সার্ভার
+  await connectDb();
+  initAuth();
+  const app = createApp();
 
-  // আগে ডাটাবেজ কানেক্ট, তারপর সার্ভার চালু
-  await mongoose.connect(MONGODB_URI);
-  console.log("✅ MongoDB কানেক্টেড");
-
-  app.listen(PORT, () => {
-    console.log(`🚀 ExamNest API চলছে: http://localhost:${PORT}`);
+  const server = app.listen(env.PORT, () => {
+    console.log(`🚀 ExamNest API চলছে: http://localhost:${env.PORT}`);
   });
+
+  // সুন্দরভাবে বন্ধ করা (graceful shutdown)
+  let shuttingDown = false;
+  const shutdown = (signal: string) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`\n${signal} পাওয়া গেছে; সার্ভার বন্ধ হচ্ছে...`);
+    server.close(async () => {
+      await disconnectDb();
+      console.log("✅ নিরাপদে বন্ধ হয়েছে");
+      process.exit(0);
+    });
+    // ১০ সেকেন্ডে না থামলে জোর করে বন্ধ
+    setTimeout(() => process.exit(1), 10_000).unref();
+  };
+  process.on("SIGINT", () => shutdown("SIGINT"));
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
 }
 
 start().catch((error) => {
