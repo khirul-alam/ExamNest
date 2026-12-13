@@ -1,7 +1,9 @@
+// backend/src/modules/content/public.routes.ts
 import { Router } from "express";
 import * as subjects from "./subject.service.js";
 import * as chapters from "./chapter.service.js";
 import * as topics from "./topic.service.js";
+import * as mcqs from "./mcq.service.js";
 
 export const publicContentRouter = Router();
 
@@ -19,4 +21,10 @@ publicContentRouter.get("/chapters", async (req, res) => {
 // পাবলিকলি টপিক ডিটেইল দেখা যাবে
 publicContentRouter.get("/topics/:slug", async (req, res) => {
   res.json(await topics.getTopicDetail(req.params.slug));
+});
+
+// পাবলিকলি টপিক ভিত্তিক প্রশ্ন ফেচ করা (এক্সাম সিস্টেমের জন্য)
+publicContentRouter.get("/topics/:slug/mcqs", async (req, res) => {
+  const mcqsList = await mcqs.listMcqs({ topicSlug: req.params.slug });
+  res.json({ mcqs: mcqsList });
 });
