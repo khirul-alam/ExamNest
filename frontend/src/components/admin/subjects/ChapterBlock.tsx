@@ -34,8 +34,8 @@ export function ChapterBlock({ chapter, isFirst, isLast }: Props) {
   const rows = placementsOf(state, chapter.slug);
   const closed = chapter.status === "closed";
 
-  const handleRename = () => {
-    const outcome = content.updateChapter(chapter.slug, { name: nameValue });
+  const handleRename = async () => {
+    const outcome = await content.updateChapter(chapter.slug, { name: nameValue });
     notify(outcome);
     if (outcome.ok) setRenaming(false);
   };
@@ -265,8 +265,8 @@ export function ChapterBlock({ chapter, isFirst, isLast }: Props) {
         open={pickerOpen}
         chapter={chapter}
         onClose={() => setPickerOpen(false)}
-        onPick={(topicSlug) => {
-          const outcome = content.addPlacement(chapter.slug, topicSlug);
+        onPick={async (topicSlug) => {
+          const outcome = await content.addPlacement(chapter.slug, topicSlug);
           notify(outcome, "টপিক যুক্ত হয়েছে");
           if (outcome.ok) setPickerOpen(false);
         }}

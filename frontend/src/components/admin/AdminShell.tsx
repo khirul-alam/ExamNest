@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ExternalLink, LogOut, Menu, Moon, Sun, X } from "lucide-react";
-import { useAuthPreview } from "@/components/providers/AuthPreviewProvider";
+import { useAdminSession } from "@/components/admin/AdminGate";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import { adminNav, findAdminNavItem, isAdminRouteBuilt } from "@/lib/admin/nav";
 import { toBanglaNumber } from "@/lib/pricing";
@@ -13,7 +13,7 @@ import { toBanglaNumber } from "@/lib/pricing";
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { logout } = useAuthPreview();
+  const { logout, user } = useAdminSession();
   const { isDark, toggleTheme } = useTheme();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -37,9 +37,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const isActive = (href: string) =>
     href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(`${href}/`);
 
-  const handleLogout = () => {
-    logout();
-    router.push("/");
+  const handleLogout = async () => {
+    await logout();
+    router.push("/admin-login");
   };
 
   return (
@@ -142,7 +142,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
           <div className="flex items-center gap-1.5">
             <span className="hidden rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary sm:inline">
-              Super Admin (প্রিভিউ)
+              {user.role === "super_admin" ? "Super Admin" : "Content Admin"}
             </span>
             <a
               href="/"

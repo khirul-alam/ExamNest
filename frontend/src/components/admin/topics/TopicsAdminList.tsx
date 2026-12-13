@@ -100,9 +100,9 @@ export function TopicsAdminList() {
     setSort("recent");
   };
 
-  const handleCreate = (e: React.FormEvent) => {
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    const outcome = content.createTopic(form);
+    const outcome = await content.createTopic(form);
     if (outcome.ok && outcome.slug) {
       router.push(`/admin/topics/${outcome.slug}`);
       return;

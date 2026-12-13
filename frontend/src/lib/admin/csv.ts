@@ -1,8 +1,8 @@
 // frontend/src/lib/admin/csv.ts
 
-// ব্রাউজারে ডেমো চালানোর সীমা। ব্যাকএন্ড যুক্ত হলে সার্ভারে এগুলো বাড়ানো যাবে।
-export const MAX_CSV_BYTES = 2 * 1024 * 1024;
-export const MAX_CSV_ROWS = 500;
+// সার্ভারের সীমার সাথে মিল (backend/src/lib/csv.ts)
+export const MAX_CSV_BYTES = 5 * 1024 * 1024;
+export const MAX_CSV_ROWS = 2000;
 
 export type Delimiter = "," | ";" | "\t";
 

@@ -151,15 +151,15 @@ export function McqAdminList() {
     );
   };
 
-  const runBulkStatus = (next: ContentStatus, okText: string) => {
-    const outcome = content.bulkSetMcqStatus(activeSelected, next);
+  const runBulkStatus = async (next: ContentStatus, okText: string) => {
+    const outcome = await content.bulkSetMcqStatus(activeSelected, next);
     notify(outcome, okText);
     if (outcome.ok) setSelected([]);
   };
 
-  const runBulkTopic = () => {
+  const runBulkTopic = async () => {
     if (!bulkTopic) return;
-    const outcome = content.bulkAddTopic(activeSelected, bulkTopic);
+    const outcome = await content.bulkAddTopic(activeSelected, bulkTopic);
     notify(outcome, "টপিক যুক্ত হয়েছে");
     if (outcome.ok) {
       setSelected([]);

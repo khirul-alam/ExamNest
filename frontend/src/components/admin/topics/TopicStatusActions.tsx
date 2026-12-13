@@ -44,14 +44,14 @@ export function TopicStatusActions({ topic, usage }: Props) {
 
   const handlePublish = () => notify(content.setTopicStatus(topic.slug, "published"), "টপিক প্রকাশ করা হয়েছে");
 
-  const handleReopen = () => {
-    const outcome = content.setTopicStatus(topic.slug, "published");
+  const handleReopen = async () => {
+    const outcome = await content.setTopicStatus(topic.slug, "published");
     const mcqNote = outcome.ok && outcome.count ? ` (${toBanglaNumber(outcome.count)}টি MCQ-ও চালু হয়েছে)` : "";
     notify(outcome, `টপিক আবার চালু করা হয়েছে${mcqNote}`);
   };
 
-  const handleClose = () => {
-    const outcome = content.setTopicStatus(topic.slug, "closed", reason, alsoCloseMcqs);
+  const handleClose = async () => {
+    const outcome = await content.setTopicStatus(topic.slug, "closed", reason, alsoCloseMcqs);
     const mcqNote = outcome.ok && outcome.count ? ` (${toBanglaNumber(outcome.count)}টি MCQ-ও বন্ধ হয়েছে)` : "";
     notify(outcome, `টপিক বন্ধ করা হয়েছে${mcqNote}`);
     if (outcome.ok) {
@@ -61,8 +61,8 @@ export function TopicStatusActions({ topic, usage }: Props) {
     }
   };
 
-  const handleDuplicate = () => {
-    const outcome = content.duplicateTopic(topic.slug);
+  const handleDuplicate = async () => {
+    const outcome = await content.duplicateTopic(topic.slug);
     if (outcome.ok && outcome.slug) {
       router.push(`/admin/topics/${outcome.slug}`);
       return;
@@ -70,8 +70,8 @@ export function TopicStatusActions({ topic, usage }: Props) {
     notify(outcome);
   };
 
-  const handleDelete = () => {
-    const outcome = content.deleteTopic(topic.slug);
+  const handleDelete = async () => {
+    const outcome = await content.deleteTopic(topic.slug);
     if (outcome.ok) {
       router.push("/admin/topics");
       return;

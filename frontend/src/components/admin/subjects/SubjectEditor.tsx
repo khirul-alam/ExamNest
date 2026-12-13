@@ -45,9 +45,9 @@ export function SubjectEditor({ slug }: { slug: string }) {
     .filter((h) => h.target === slug || (h.kind === "chapter" && chapterSlugs.has(h.target)))
     .slice(0, 6);
 
-  const handleAddChapter = (e: React.FormEvent) => {
+  const handleAddChapter = async (e: React.FormEvent) => {
     e.preventDefault();
-    const outcome = content.addChapter(slug, chapterName);
+    const outcome = await content.addChapter(slug, chapterName);
     notify(outcome, "অধ্যায় যোগ হয়েছে");
     if (outcome.ok) setChapterName("");
   };

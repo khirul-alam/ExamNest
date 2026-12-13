@@ -39,9 +39,9 @@ export function SubjectsAdminList() {
   const { state } = content;
   const subjects = [...state.subjects].sort((a, b) => a.order - b.order);
 
-  const handleCreate = (e: React.FormEvent) => {
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    const outcome = content.createSubject(form);
+    const outcome = await content.createSubject(form);
     if (outcome.ok && outcome.slug) {
       router.push(`/admin/subjects/${outcome.slug}`);
       return;

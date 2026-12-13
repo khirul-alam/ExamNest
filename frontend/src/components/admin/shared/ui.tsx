@@ -111,12 +111,15 @@ export function useFlash() {
     return () => clearTimeout(timer);
   }, [flash]);
 
-  const notify = useCallback((outcome: Outcome, okText?: string) => {
+  // সার্ভারে কাজ শেষ হলে বার্তা দেখায় এবং ফল ফেরত দেয় (Promise বা সরাসরি Outcome, দুটোই চলে)
+  const notify = useCallback(async (pending: Outcome | Promise<Outcome>, okText?: string): Promise<Outcome> => {
+    const outcome = await pending;
     if (outcome.ok) {
       if (okText) setFlash({ tone: "ok", text: okText });
     } else {
       setFlash({ tone: "error", text: outcome.message });
     }
+    return outcome;
   }, []);
 
   return { flash, notify };

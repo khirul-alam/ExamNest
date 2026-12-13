@@ -5,16 +5,14 @@ import { usePathname } from "next/navigation";
 import { Footer } from "./Footer";
 import { Navbar } from "./Navbar";
 import { NoticeBar } from "./NoticeBar";
-import { useAuthPreview } from "@/components/providers/AuthPreviewProvider";
 
-// সাধারণ সাইটের নোটিশ বার, Navbar ও Footer। Admin-এ থাকলে (বা যাচাই চলার সময়) এগুলো আসে না,
-// কারণ Admin-এর নিজস্ব লেআউট আছে। অ্যাডমিন না হলে সাধারণ সাইটের সাজেই 404 দেখায়।
+// সাধারণ সাইটের নোটিশ বার, Navbar ও Footer। Admin-এর পেজ ও Admin লগইনে এগুলো আসে না,
+// কারণ Admin-এর নিজস্ব লেআউট আছে।
 export function SiteChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { isAdmin, isReady } = useAuthPreview();
 
-  const inAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
-  if (inAdmin && (!isReady || isAdmin)) return <>{children}</>;
+  const inAdmin = pathname === "/admin" || pathname.startsWith("/admin/") || pathname === "/admin-login";
+  if (inAdmin) return <>{children}</>;
 
   return (
     <>

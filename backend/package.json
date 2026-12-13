@@ -13,7 +13,8 @@
     "test:content": "tsx src/scripts/test-content.ts",
     "seed": "tsx src/scripts/seed-demo.ts",
     "export-demo": "tsx --tsconfig ../frontend/tsconfig.json ../frontend/scripts/export-demo-seed.ts",
-    "test:mcq": "tsx src/scripts/test-mcq.ts"
+    "test:mcq": "tsx src/scripts/test-mcq.ts",
+    "test:snapshot": "tsx src/scripts/test-snapshot.ts"
   },
   "keywords": [],
   "author": "",

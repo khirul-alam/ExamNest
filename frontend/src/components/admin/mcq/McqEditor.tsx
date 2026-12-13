@@ -65,8 +65,8 @@ export function McqEditor({ id }: { id: string }) {
       ? `${toBanglaNumber(mcq.examLinks.length)}টি বিগত পরীক্ষায় যুক্ত আছে। আগে পরীক্ষার সংযোগ সরান।`
       : null;
 
-  const handleDelete = () => {
-    const outcome = content.deleteMcq(mcq.id);
+  const handleDelete = async () => {
+    const outcome = await content.deleteMcq(mcq.id);
     if (outcome.ok) {
       router.push("/admin/mcq");
       return;

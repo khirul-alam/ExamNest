@@ -17,14 +17,11 @@ import { useAdminContent } from "@/components/admin/AdminContentProvider";
 import { FlashMessage, inputClass, useFlash } from "@/components/admin/shared/ui";
 import { MAX_CSV_BYTES, MAX_CSV_ROWS, downloadCsv } from "@/lib/admin/csv";
 import {
-  analyzeCsv,
   buildIssueRows,
   buildSampleRows,
   columnDocs,
-  type ImportRow,
   type ImportSuccess,
 } from "@/lib/admin/mcq-import";
-import type { McqInput } from "@/lib/admin/content-store";
 import { toBanglaNumber } from "@/lib/pricing";
 
 type Stage = "input" | "preview" | "done";
@@ -59,6 +56,8 @@ export function McqImport() {
   const [filter, setFilter] = useState<RowFilter>("all");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [result, setResult] = useState<{ added: number; skipped: number } | null>(null);
+  // সার্ভারে যাচাই বা যোগ চলার সময় বোতাম বন্ধ থাকে
+  const [busy, setBusy] = useState(false);
 
   if (!content.ready) {
     return (
@@ -101,7 +100,7 @@ export function McqImport() {
     }
   };
 
-  const handleAnalyze = () => {
+  const handleAnalyze = async () => {
     if (!text.trim()) {
       setInputError("আগে CSV ফাইল বাছুন বা লেখা পেস্ট করুন");
       return;
@@ -111,25 +110,26 @@ export function McqImport() {
       return;
     }
 
-    const analysis = analyzeCsv(content.state, text, defaultStatus);
-    if (!analysis.ok) {
-      setInputError(analysis.message);
+    setBusy(true);
+    const preview = await content.previewCsvImport(text, defaultStatus);
+    setBusy(false);
+    if (!preview.ok) {
+      setInputError(preview.message);
       return;
     }
     setInputError("");
-    setReport(analysis);
+    setReport(preview.report);
     setFilter("all");
     setVisibleCount(PAGE_SIZE);
     setStage("preview");
   };
 
-  const handleImport = () => {
+  const handleImport = async () => {
     if (!report) return;
-    const inputs = report.rows
-      .filter((row): row is ImportRow & { input: McqInput } => row.status === "new" && Boolean(row.input))
-      .map((row) => row.input);
-
-    const outcome = content.importMcqs(inputs);
+    setBusy(true);
+    // সার্ভার নিজে আবার যাচাই করে শুধু বৈধ নতুন সারিগুলো যোগ করে
+    const outcome = await content.commitCsvImport(text, defaultStatus);
+    setBusy(false);
     if (!outcome.ok) {
       notify(outcome);
       return;
@@ -308,9 +308,10 @@ export function McqImport() {
 
             <button
               onClick={handleAnalyze}
-              className="rounded-lg bg-primary px-6 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
+              disabled={busy}
+              className="rounded-lg bg-primary px-6 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              যাচাই করুন (ড্রাই-রান)
+              {busy ? "যাচাই চলছে..." : "যাচাই করুন (ড্রাই-রান)"}
             </button>
             <p className="text-xs text-muted-foreground">
               যাচাইয়ে ভান্ডারে কিছুই যোগ হয় না। প্রিভিউ দেখে নিশ্চিত করলে তবেই যোগ হবে।
@@ -354,10 +355,10 @@ export function McqImport() {
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <button
                 onClick={handleImport}
-                disabled={report.counts.new === 0}
+                disabled={report.counts.new === 0 || busy}
                 className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {toBanglaNumber(report.counts.new)}টি MCQ যোগ করুন
+                {busy ? "যোগ হচ্ছে..." : toBanglaNumber(report.counts.new) + "টি MCQ যোগ করুন"}
               </button>
               <button
                 onClick={() => setStage("input")}
@@ -488,7 +489,7 @@ export function McqImport() {
             </p>
           )}
           <p className="mb-5 text-xs text-muted-foreground">
-            ডেমো: এই MCQ শুধু এই ব্রাউজারে জমা থাকে, শিক্ষার্থীর সাইটে এখনও যায় না।
+            যোগ হওয়া MCQ ভান্ডারে সংরক্ষিত হয়েছে।
           </p>
           <div className="flex flex-wrap justify-center gap-2">
             <Link

@@ -42,7 +42,7 @@ type Props = {
   // নতুন MCQ বানানোর সময় আগে থেকে বাছা টপিক (টপিকের MCQ ট্যাব থেকে আসে)
   initialTopicSlug?: string;
   submitLabel: string;
-  onSubmit: (input: McqInput) => Outcome;
+  onSubmit: (input: McqInput) => Outcome | Promise<Outcome>;
   onSuccess?: (outcome: Outcome) => void;
 };
 
@@ -171,9 +171,9 @@ export function McqForm({ mode, mcq, initialTopicSlug, submitLabel, onSubmit, on
     (topic) => !term || `${topic.name} ${topic.slug}`.toLowerCase().includes(term),
   );
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const outcome = onSubmit(toInput(values));
+    const outcome = await onSubmit(toInput(values));
     notify(outcome, mode === "edit" ? "MCQ সংরক্ষিত হয়েছে" : undefined);
     if (outcome.ok) onSuccess?.(outcome);
   };
