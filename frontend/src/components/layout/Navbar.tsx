@@ -36,7 +36,8 @@ const profileMenuLinks = [
 export function Navbar() {
   const pathname = usePathname();
   const { isDark, toggleTheme } = useTheme();
-  const { isLoggedIn, login, logout } = useAuthPreview();
+  const { isLoggedIn, login, logout, name } = useAuthPreview();
+  const displayName = name || demoAccount.name;
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
@@ -138,10 +139,10 @@ export function Navbar() {
                   className="flex items-center gap-2 rounded-md bg-muted px-3 py-1.5 text-sm font-medium"
                 >
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">
-                    {demoAccount.name.charAt(0)}
+                    {displayName.charAt(0)}
                   </span>
                   <span className="hidden max-w-[120px] truncate sm:block">
-                    {demoAccount.name}
+                    {displayName}
                   </span>
                   <ChevronDown size={14} />
                 </button>

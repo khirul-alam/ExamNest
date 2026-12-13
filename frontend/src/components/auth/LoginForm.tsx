@@ -10,14 +10,16 @@ import { SubmitButton } from "./SubmitButton";
 import { useSimpleForm } from "@/lib/useSimpleForm";
 import { loginSchema, otpSchema, phoneLoginSchema } from "@/lib/validation";
 import { useAuthPreview } from "@/components/providers/AuthPreviewProvider";
+import { signInEmail } from "@/lib/auth";
 
 type Method = "email" | "phone";
 
 export function LoginForm() {
   const router = useRouter();
-  const { login } = useAuthPreview();
+  const { refresh } = useAuthPreview();
   const [method, setMethod] = useState<Method>("email");
   const [loading, setLoading] = useState(false);
+  const [serverError, setServerError] = useState("");
 
   // ইমেইল + পাসওয়ার্ড ফর্ম
   const emailForm = useSimpleForm({ email: "", password: "" }, loginSchema);
@@ -35,19 +37,24 @@ export function LoginForm() {
     return () => clearTimeout(timer);
   }, [cooldown]);
 
-  // সাময়িক: আসল লগইন Better Auth যুক্ত হলে এখানে বদলে যাবে
-  const finishLogin = () => {
+  // আসল Better Auth লগইন: সফল হলে সেশন কুকি বসে এবং প্রোভাইডার রিফ্রেশ করে
+  const finishLogin = async (email: string, password: string) => {
     setLoading(true);
-    setTimeout(() => {
-      login();
-      router.push("/");
-    }, 600);
+    setServerError("");
+    const result = await signInEmail(email, password);
+    if (!result.ok) {
+      setLoading(false);
+      setServerError(result.error ?? "লগইন ব্যর্থ হয়েছে");
+      return;
+    }
+    await refresh();
+    router.push("/dashboard");
   };
 
   const handleEmailSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!emailForm.validate()) return;
-    finishLogin();
+    void finishLogin(emailForm.values.email.trim(), emailForm.values.password);
   };
 
   const handleSendOtp = (e: React.FormEvent) => {
@@ -61,7 +68,9 @@ export function LoginForm() {
   const handleVerifyOtp = (e: React.FormEvent) => {
     e.preventDefault();
     if (!otpForm.validate()) return;
-    finishLogin();
+    // ফোন + OTP লগইন এখনও ব্যাকএন্ডে যুক্ত হয়নি; ইমেইল পদ্ধতি ব্যবহার করুন
+    setServerError("ফোন + OTP লগইন এখনও চালু হয়নি। ইমেইল দিয়ে লগইন করুন।");
+    setOtpSent(false);
   };
 
   return (
@@ -91,6 +100,11 @@ export function LoginForm() {
 
       {method === "email" && (
         <form onSubmit={handleEmailSubmit} className="space-y-4" noValidate>
+          {serverError && (
+            <p role="alert" className="rounded-lg bg-red-100 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
+              {serverError}
+            </p>
+          )}
           <FormField
             label="ইমেইল"
             name="email"

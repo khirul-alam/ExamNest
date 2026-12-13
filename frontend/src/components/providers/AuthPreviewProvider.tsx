@@ -1,62 +1,89 @@
 // frontend/src/components/providers/AuthPreviewProvider.tsx
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
-
-// ⚠️ এটি শুধু ডিজাইন দেখার জন্য সাময়িক ব্যবস্থা।
-// পরে Better Auth-এর আসল সেশন ও ভূমিকা (role) দিয়ে এটি বদলে ফেলা হবে।
-// Admin প্রবেশের আসল সুরক্ষা ব্যাকএন্ডে প্রতিটি API-তে ভূমিকা যাচাই করে হবে।
-type Role = "guest" | "user" | "admin";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+import { useRouter } from "next/navigation";
+import { getSession, signOut } from "@/lib/auth";
 
 type AuthPreviewValue = {
   isLoggedIn: boolean;
   isAdmin: boolean;
-  // সংরক্ষিত অবস্থা পড়া শেষ হলে true হয়
   isReady: boolean;
+  // সেশনে থাকা ব্যবহারকারীর নাম ও রোল
+  name: string;
+  role: string;
+  // লগইন/রেজিস্ট্রেশন সফল হলে স্টেট হালনাগাদ করতে
+  refresh: () => Promise<void>;
+  // আসল লগইন পেজে পাঠানোর সহায়ক
   login: () => void;
   loginAsAdmin: () => void;
-  logout: () => void;
+  logout: () => Promise<void>;
 };
 
-const STORAGE_KEY = "examnest-preview-auth";
 const AuthPreviewContext = createContext<AuthPreviewValue | null>(null);
 
+// আসল Better Auth সেশন (কুকি) পড়ে স্টেট বজায় রাখে।
+// ডেমো localStorage-ভিত্তিক প্রিভিউ মোডের পরিবর্তে এখন সার্ভারের সেশনই নির্দেশক।
 export function AuthPreviewProvider({ children }: { children: React.ReactNode }) {
-  const [role, setRole] = useState<Role>("guest");
+  const router = useRouter();
+  const [user, setUser] = useState<{ name: string; role: string } | null>(null);
   const [isReady, setIsReady] = useState(false);
 
-  // পেজ রিফ্রেশের পরেও প্রিভিউ-লগইন মনে রাখার জন্য ব্রাউজার থেকে পড়া
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      // পুরনো মান "1" মানে সাধারণ ব্যবহারকারী
-      if (saved === "admin") setRole("admin");
-      else if (saved === "user" || saved === "1") setRole("user");
-    } catch {
-      // ব্রাউজার অনুমতি না দিলে উপেক্ষা
-    }
-    setIsReady(true);
+  const refresh = useCallback(async () => {
+    const session = await getSession();
+    setUser(
+      session
+        ? { name: session.user.name, role: session.user.role ?? "user" }
+        : null,
+    );
   }, []);
 
-  const update = (next: Role) => {
-    setRole(next);
-    try {
-      if (next === "guest") localStorage.removeItem(STORAGE_KEY);
-      else localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      // উপেক্ষা
-    }
+  useEffect(() => {
+    let active = true;
+    getSession()
+      .then((session) => {
+        if (!active) return;
+        setUser(
+          session
+            ? { name: session.user.name, role: session.user.role ?? "user" }
+            : null,
+        );
+      })
+      .finally(() => {
+        if (active) setIsReady(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const logout = async () => {
+    await signOut();
+    setUser(null);
   };
+
+  // প্রিভিউ বাটনের জন্য: আসল লগইন পেজে নিয়ে যায়
+  const login = () => router.push("/login");
+  const loginAsAdmin = () => router.push("/admin-login");
 
   return (
     <AuthPreviewContext.Provider
       value={{
-        isLoggedIn: role !== "guest",
-        isAdmin: role === "admin",
+        isLoggedIn: user !== null,
+        isAdmin: user?.role === "admin",
         isReady,
-        login: () => update("user"),
-        loginAsAdmin: () => update("admin"),
-        logout: () => update("guest"),
+        name: user?.name ?? "",
+        role: user?.role ?? "guest",
+        refresh,
+        login,
+        loginAsAdmin,
+        logout,
       }}
     >
       {children}
