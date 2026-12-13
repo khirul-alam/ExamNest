@@ -1,7 +1,7 @@
 // frontend/src/lib/api/client.ts
 
-// ব্যাকএন্ডের ঠিকানা (.env.local-এ NEXT_PUBLIC_API_URL; না দিলে লোকাল সার্ভার)
-export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000").replace(/\/$/, "");
+// ফ্রন্টএন্ড থেকে ব্যাকএন্ড এপিআই কল করার জন্য নিশ্চিত ঠিকানা
+export const API_URL = "http://localhost:5000/api";
 
 export type ApiResult<T> =
   | { ok: true; status: number; data: T }
@@ -12,7 +12,7 @@ type Options = {
   body?: unknown;
 };
 
-// সার্ভারের ত্রুটির ছাঁচ: { error: { code, message, details? } } (Better Auth: { code, message })
+// সার্ভারের ত্রুটির ছাঁচ
 type ErrorBody = {
   error?: { code?: string; message?: string; details?: { path?: string; message?: string }[] };
   code?: string;
@@ -29,11 +29,15 @@ function fallbackMessage(status: number): string {
   return "অনুরোধটি সম্পন্ন করা যায়নি";
 }
 
-// ব্যাকএন্ডে অনুরোধ: সেশন কুকি সঙ্গে যায়; ব্যর্থ হলে বাংলা বার্তাসহ ফলাফল ফেরত দেয় (ত্রুটি ছোঁড়ে না)
+// ব্যাকএন্ডে অনুরোধ
 export async function apiFetch<T = unknown>(path: string, options: Options = {}): Promise<ApiResult<T>> {
+  // path যদি /content দিয়ে শুরু হয়, তবে API_URL এর সাথে যুক্ত হবে
+  // লক্ষ্য করুন: API_URL এ ইতিমধ্যে /api আছে
+  const url = path.startsWith("/api") ? `${API_URL.replace("/api", "")}${path}` : `${API_URL}${path}`;
+  
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${path}`, {
+    response = await fetch(url, {
       method: options.method ?? "GET",
       credentials: "include",
       cache: "no-store",
@@ -52,7 +56,7 @@ export async function apiFetch<T = unknown>(path: string, options: Options = {})
   try {
     json = await response.json();
   } catch {
-    // JSON নয়; নিচে স্ট্যাটাস অনুযায়ী বার্তা
+    // JSON নয়
   }
 
   if (!response.ok) {
@@ -70,5 +74,4 @@ export async function apiFetch<T = unknown>(path: string, options: Options = {})
   return { ok: true, status: response.status, data: json as T };
 }
 
-// ফর্মে পাঠানোর জন্য পথের অংশ নিরাপদ করা (স্লাগ বা আইডি)
 export const seg = (value: string) => encodeURIComponent(value);
