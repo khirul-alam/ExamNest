@@ -22,6 +22,7 @@ import { BadgesCard } from "./BadgesCard";
 import { ContinueLearningCard } from "./ContinueLearningCard";
 import { DailyGoalCard } from "./DailyGoalCard";
 import { PerformanceGraph } from "./PerformanceGraph";
+import { SmartRevisionCard } from "./SmartRevisionCard";
 import { StreakCard } from "./StreakCard";
 import { SubjectPerformanceCard } from "./SubjectPerformanceCard";
 import { TodayTasksCard } from "./TodayTasksCard";
@@ -321,6 +322,9 @@ export function DashboardView() {
         <WeeklySchedule schedule={schedule} todayKey={todayKey} onChange={updateSchedule} />
 
         <BadgesCard badges={badges} />
+        <div className="lg:col-span-2">
+          <SmartRevisionCard />
+        </div>
         <div className="rounded-xl border border-border bg-card p-5">
           <h2 className="mb-3 font-semibold">দ্রুত লিংক</h2>
           <div className="grid grid-cols-2 gap-2">

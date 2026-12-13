@@ -12,6 +12,7 @@ import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
 import { requireAdmin } from "./middleware/require-role.js";
 import { adminRouter } from "./modules/admin/admin.routes.js";
 import { publicContentRouter } from "./modules/content/public.routes.js";
+import { revisionRouter } from "./modules/revision/revision.routes.js";
 
 // ডাটাবেজ ও auth চালু হওয়ার পর এটি ডাকতে হবে
 export function createApp() {
@@ -57,6 +58,9 @@ export function createApp() {
 
   // পাবলিক কনটেন্ট রাউটস
   app.use("/api/content", publicContentRouter);
+
+  // রিভিশন ও AI অ্যানালিটিক্স রাউটস
+  app.use("/api/revision", revisionRouter);
 
   // অ্যাডমিন রাউটস
   app.use("/api/admin", adminRouter);

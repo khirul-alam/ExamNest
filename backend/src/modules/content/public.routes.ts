@@ -25,6 +25,6 @@ publicContentRouter.get("/topics/:slug", async (req, res) => {
 
 // পাবলিকলি টপিক ভিত্তিক প্রশ্ন ফেচ করা (এক্সাম সিস্টেমের জন্য)
 publicContentRouter.get("/topics/:slug/mcqs", async (req, res) => {
-  const mcqsList = await mcqs.listMcqs({ topicSlug: req.params.slug });
-  res.json({ mcqs: mcqsList });
+  const result = await mcqs.listMcqs({ topicSlug: req.params.slug, page: 1, limit: 500 });
+  res.json({ mcqs: result.items });
 });
