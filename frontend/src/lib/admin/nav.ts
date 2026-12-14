@@ -133,7 +133,7 @@ export const adminNav: AdminNavGroup[] = [
         href: "/admin/current-affairs",
         label: "কারেন্ট অ্যাফেয়ার্স",
         icon: Globe,
-        step: 12,
+        step: null,
         description: "প্রতিদিনের কারেন্ট অ্যাফেয়ার্স যুক্ত ও সম্পাদনা।",
         features: ["ক্যাটাগরি, সূত্র ও গুরুত্বপূর্ণ চিহ্ন", "Draft ও প্রকাশের সময়সূচি"],
       },
@@ -141,7 +141,7 @@ export const adminNav: AdminNavGroup[] = [
         href: "/admin/jobs",
         label: "চাকরির বিজ্ঞপ্তি",
         icon: Briefcase,
-        step: 12,
+        step: null,
         description: "চাকরির বিজ্ঞপ্তি যুক্ত ও ব্যবস্থাপনা।",
         features: [
           "পদসংখ্যা, বেতন, যোগ্যতা, শেষ তারিখ",

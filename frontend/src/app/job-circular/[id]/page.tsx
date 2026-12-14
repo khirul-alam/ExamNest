@@ -1,32 +1,47 @@
 // frontend/src/app/job-circular/[id]/page.tsx
-import type { Metadata } from "next";
+"use client";
+
 import Link from "next/link";
+import { use, useEffect, useState } from "react";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, ChevronRight, Loader2 } from "lucide-react";
 import { ApplyButton } from "@/components/jobs/ApplyButton";
 import { DeadlineStatus } from "@/components/jobs/DeadlineStatus";
+import { getApiJobBySlug, apiJobToItem } from "@/lib/api/public-data";
 import { formatBanglaDate } from "@/lib/format";
-import { getJobItem, getSafeApplyUrl, jobItems } from "@/lib/jobs-data";
+import { getJobItem, getSafeApplyUrl, type JobItem } from "@/lib/jobs-data";
 
 type Props = { params: Promise<{ id: string }> };
 
-// সব বিজ্ঞপ্তির পেজ বিল্ডের সময়ই তৈরি হবে (SEO ও গতির জন্য)
-export function generateStaticParams() {
-  return jobItems.map((job) => ({ id: job.id }));
-}
+export default function JobDetailPage({ params }: Props) {
+  const { id } = use(params);
+  const [job, setJob] = useState<JobItem | null>(() => getJobItem(id) ?? null);
+  const [loading, setLoading] = useState(!getJobItem(id));
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { id } = await params;
-  const job = getJobItem(id);
-  return job ? { title: job.org, description: job.summary } : { title: "চাকরির বিজ্ঞপ্তি" };
-}
+  useEffect(() => {
+    let active = true;
+    getApiJobBySlug(id).then((res) => {
+      if (!active) return;
+      if (res.ok && res.data.job) {
+        setJob(apiJobToItem(res.data.job));
+      }
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [id]);
 
-export default async function JobDetailPage({ params }: Props) {
-  const { id } = await params;
-  const job = getJobItem(id);
+  if (loading) {
+    return (
+      <div className="flex justify-center py-24">
+        <Loader2 className="animate-spin text-primary" />
+      </div>
+    );
+  }
+
   if (!job) notFound();
 
-  // বিজ্ঞপ্তির মূল তথ্যগুলো তালিকা আকারে
   const details = [
     { label: "ক্যাটাগরি", value: job.category },
     { label: "পদসংখ্যা", value: job.posts },

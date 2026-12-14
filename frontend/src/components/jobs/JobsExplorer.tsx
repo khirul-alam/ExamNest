@@ -2,12 +2,14 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, Search } from "lucide-react";
 import { ApplyButton } from "@/components/jobs/ApplyButton";
 import { DeadlineStatus } from "@/components/jobs/DeadlineStatus";
 import { daysUntil, formatBanglaDate } from "@/lib/format";
 import { getSafeApplyUrl, jobCategories, jobItems } from "@/lib/jobs-data";
+import type { JobItem } from "@/lib/jobs-data";
+import { getApiJobs, apiJobToItem } from "@/lib/api/public-data";
 import { toBanglaNumber } from "@/lib/pricing";
 import { useToday } from "@/lib/useToday";
 
@@ -15,12 +17,30 @@ export function JobsExplorer() {
   const [category, setCategory] = useState("all");
   const [search, setSearch] = useState("");
   const [showExpired, setShowExpired] = useState(false);
+  const [apiJobs, setApiJobs] = useState<JobItem[]>([]);
   // আজকের তারিখ ব্রাউজার থেকে (সার্ভারের সময়ের সাথে গোলমাল এড়াতে)
   const today = useToday();
 
+  // ব্যাকএন্ড থেকে আসল বিজ্ঞপ্তি এনে নেওয়া; খালি হলে demo ডাটা দেখানো হবে
+  useEffect(() => {
+    let active = true;
+    getApiJobs().then((res) => {
+      if (!active) return;
+      if (res.ok && res.data.jobs.length > 0) {
+        setApiJobs(res.data.jobs.map(apiJobToItem));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // আসল ডাটা না পেলে demo (ডেমো সাইট-চালু রাখতে)
+  const source = apiJobs.length > 0 ? apiJobs : jobItems;
+
   const rows = useMemo(() => {
     const term = search.trim().toLowerCase();
-    return jobItems
+    return source
       .map((job) => ({ job, daysLeft: today ? daysUntil(job.deadline, today) : null }))
       .filter(({ job, daysLeft }) => {
         if (category !== "all" && job.category !== category) return false;
@@ -29,20 +49,17 @@ export function JobsExplorer() {
         if (expired && !showExpired) return false;
         return true;
       })
-      // চলমান বিজ্ঞপ্তি আগে (শেষ তারিখ কাছের টি আগে), মেয়াদোত্তীর্ণ শেষে
       .sort((a, b) => {
         const aExpired = a.daysLeft !== null && a.daysLeft < 0;
         const bExpired = b.daysLeft !== null && b.daysLeft < 0;
         if (aExpired !== bExpired) return aExpired ? 1 : -1;
         return a.job.deadline.localeCompare(b.job.deadline);
       });
-  }, [category, search, showExpired, today]);
+  }, [category, search, showExpired, today, source]);
 
   const chipClass = (active: boolean) =>
     `rounded-full border px-3 py-1.5 text-sm transition-colors ${
-      active
-        ? "border-primary bg-primary/10 text-primary"
-        : "border-border hover:border-primary/50"
+      active ? "border-primary bg-primary/10 text-primary" : "border-border hover:border-primary/50"
     }`;
 
   return (

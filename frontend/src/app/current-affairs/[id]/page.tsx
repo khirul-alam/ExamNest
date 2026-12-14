@@ -1,40 +1,50 @@
 // frontend/src/app/current-affairs/[id]/page.tsx
-import type { Metadata } from "next";
+"use client";
+
 import Link from "next/link";
+import { use, useEffect, useState } from "react";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, ChevronRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronRight, Loader2 } from "lucide-react";
+import { getApiCurrentAffairsBySlug, apiCurrentAffairsToItem } from "@/lib/api/public-data";
 import {
   categoryColors,
-  currentAffairsItems,
   getCurrentAffairsItem,
+  type CurrentAffairsItem,
 } from "@/lib/current-affairs-data";
 import { formatBanglaDate } from "@/lib/format";
 
 type Props = { params: Promise<{ id: string }> };
 
-// সব খবরের পেজ বিল্ডের সময়ই তৈরি হবে (SEO ও গতির জন্য)
-export function generateStaticParams() {
-  return currentAffairsItems.map((item) => ({ id: item.id }));
-}
+export default function CurrentAffairsDetailPage({ params }: Props) {
+  const { id } = use(params);
+  const [item, setItem] = useState<CurrentAffairsItem | null>(() => getCurrentAffairsItem(id) ?? null);
+  const [loading, setLoading] = useState(!getCurrentAffairsItem(id));
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { id } = await params;
-  const item = getCurrentAffairsItem(id);
-  return item
-    ? { title: item.title, description: item.summary }
-    : { title: "কারেন্ট অ্যাফেয়ার্স" };
-}
+  useEffect(() => {
+    let active = true;
+    getApiCurrentAffairsBySlug(id).then((res) => {
+      if (!active) return;
+      if (res.ok && res.data.item) {
+        setItem(apiCurrentAffairsToItem(res.data.item));
+      }
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [id]);
 
-export default async function CurrentAffairsDetailPage({ params }: Props) {
-  const { id } = await params;
-  const item = getCurrentAffairsItem(id);
+  if (loading) {
+    return (
+      <div className="flex justify-center py-24">
+        <Loader2 className="animate-spin text-primary" />
+      </div>
+    );
+  }
+
   if (!item) notFound();
 
-  const color = categoryColors[item.category];
-  // একই ক্যাটাগরির আরও ৩টি খবর
-  const related = currentAffairsItems
-    .filter((other) => other.category === item.category && other.id !== item.id)
-    .slice(0, 3);
+  const color = categoryColors[item.category as keyof typeof categoryColors] ?? "#2563eb";
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-6">
@@ -69,7 +79,6 @@ export default async function CurrentAffairsDetailPage({ params }: Props) {
           {item.summary}
         </p>
 
-        {/* অনুচ্ছেদগুলো ফাঁকা লাইন ধরে আলাদা করে দেখানো হয় */}
         <div className="space-y-4">
           {item.detail.split("\n\n").map((paragraph) => (
             <p key={paragraph} className="text-sm leading-relaxed text-muted-foreground">
@@ -82,27 +91,6 @@ export default async function CurrentAffairsDetailPage({ params }: Props) {
           সূত্র: {item.source}
         </p>
       </article>
-
-      {related.length > 0 && (
-        <section className="mt-8">
-          <h2 className="mb-3 font-display text-lg font-bold">
-            আরও {item.category} সংক্রান্ত খবর
-          </h2>
-          <ul className="space-y-2">
-            {related.map((other) => (
-              <li key={other.id}>
-                <Link
-                  href={`/current-affairs/${other.id}`}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm hover:bg-muted"
-                >
-                  <span className="line-clamp-1">{other.title}</span>
-                  <ArrowRight size={14} className="shrink-0 text-primary" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       <Link
         href="/current-affairs"

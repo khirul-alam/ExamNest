@@ -2,13 +2,15 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, Search } from "lucide-react";
 import {
   categoryColors,
   currentAffairsCategories,
   currentAffairsItems,
 } from "@/lib/current-affairs-data";
+import type { CurrentAffairsItem } from "@/lib/current-affairs-data";
+import { getApiCurrentAffairs, apiCurrentAffairsToItem } from "@/lib/api/public-data";
 import { formatBanglaDate } from "@/lib/format";
 import { toBanglaNumber } from "@/lib/pricing";
 
@@ -16,10 +18,26 @@ export function CurrentAffairsExplorer() {
   const [category, setCategory] = useState("all");
   const [search, setSearch] = useState("");
   const [onlyImportant, setOnlyImportant] = useState(false);
+  const [apiItems, setApiItems] = useState<CurrentAffairsItem[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    getApiCurrentAffairs().then((res) => {
+      if (!active) return;
+      if (res.ok && res.data.items.length > 0) {
+        setApiItems(res.data.items.map(apiCurrentAffairsToItem));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const source = apiItems.length > 0 ? apiItems : currentAffairsItems;
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
-    return currentAffairsItems
+    return source
       .filter((item) => {
         if (category !== "all" && item.category !== category) return false;
         if (onlyImportant && !item.important) return false;
@@ -30,7 +48,7 @@ export function CurrentAffairsExplorer() {
       })
       // সবচেয়ে নতুন খবর আগে
       .sort((a, b) => b.date.localeCompare(a.date));
-  }, [category, search, onlyImportant]);
+  }, [category, search, onlyImportant, source]);
 
   const chipClass = (active: boolean) =>
     `rounded-full border px-3 py-1.5 text-sm transition-colors ${
@@ -43,11 +61,11 @@ export function CurrentAffairsExplorer() {
     <div>
       <div className="mb-4 flex flex-wrap gap-2">
         <button onClick={() => setCategory("all")} className={chipClass(category === "all")}>
-          সবকিছু ({toBanglaNumber(currentAffairsItems.length)})
+          সবকিছু ({toBanglaNumber(source.length)})
         </button>
         {currentAffairsCategories.map((cat) => (
           <button key={cat} onClick={() => setCategory(cat)} className={chipClass(category === cat)}>
-            {cat} ({toBanglaNumber(currentAffairsItems.filter((i) => i.category === cat).length)})
+            {cat} ({toBanglaNumber(source.filter((i) => i.category === cat).length)})
           </button>
         ))}
       </div>
@@ -85,7 +103,7 @@ export function CurrentAffairsExplorer() {
       ) : (
         <div className="space-y-4">
           {filtered.map((item) => {
-            const color = categoryColors[item.category];
+            const color = categoryColors[item.category as keyof typeof categoryColors];
             return (
               <article key={item.id} className="rounded-xl border border-border bg-card p-5">
                 <div className="mb-3 flex flex-wrap items-center gap-2">
