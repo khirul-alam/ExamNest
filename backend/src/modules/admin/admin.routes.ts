@@ -4,6 +4,8 @@ import { requireAdmin } from "../../middleware/require-role.js";
 import { contentRouter } from "../content/content.routes.js";
 import { mcqRouter } from "../content/mcq.routes.js";
 import { snapshotRouter } from "../content/snapshot.routes.js";
+import { jobAdminRouter } from "../jobs/job.routes.js";
+import { currentAffairsAdminRouter } from "../current-affairs/current-affairs.routes.js";
 
 export const adminRouter = Router();
 
@@ -24,3 +26,9 @@ adminRouter.use(contentRouter);
 
 // MCQ ভান্ডার, ডুপ্লিকেট শনাক্তকরণ ও CSV ইমপোর্টের API (/api/admin/mcqs ...)
 adminRouter.use(mcqRouter);
+
+// চাকরির বিজ্ঞপ্তি CRUD (/api/admin/jobs ...)
+adminRouter.use("/jobs", jobAdminRouter);
+
+// কারেন্ট অ্যাফেয়ার্স CRUD (/api/admin/current-affairs ...)
+adminRouter.use("/current-affairs", currentAffairsAdminRouter);

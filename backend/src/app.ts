@@ -14,6 +14,8 @@ import { adminRouter } from "./modules/admin/admin.routes.js";
 import { publicContentRouter } from "./modules/content/public.routes.js";
 import { revisionRouter } from "./modules/revision/revision.routes.js";
 import { attemptRouter } from "./modules/attempt/attempt.routes.js";
+import { jobPublicRouter } from "./modules/jobs/job.routes.js";
+import { currentAffairsPublicRouter } from "./modules/current-affairs/current-affairs.routes.js";
 
 // ডাটাবেজ ও auth চালু হওয়ার পর এটি ডাকতে হবে
 export function createApp() {
@@ -65,6 +67,12 @@ export function createApp() {
 
   // পরীক্ষার ফলাফল জমা, তালিকা ও পরিসংখ্যান
   app.use("/api/attempts", attemptRouter);
+
+  // চাকরির বিজ্ঞপ্তি (পাবলিক)
+  app.use("/api", jobPublicRouter);
+
+  // কারেন্ট অ্যাফেয়ার্স (পাবলিক)
+  app.use("/api/current-affairs", currentAffairsPublicRouter);
 
   // অ্যাডমিন রাউটস
   app.use("/api/admin", adminRouter);
