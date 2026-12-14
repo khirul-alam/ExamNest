@@ -10,9 +10,12 @@ import { ExamSetup } from "./ExamSetup";
 import { enterFullscreen, leaveFullscreen, useExamGuards } from "./useExamGuards";
 import { useAuthPreview } from "@/components/providers/AuthPreviewProvider";
 import { recordAttempt } from "@/lib/attempts";
+import { apiFetch } from "@/lib/api/client";
+import { getQuestionById } from "@/lib/exam-data";
 import {
   clearSession,
   createSession,
+  evaluate,
   filterPool,
   formatClock,
   loadSession,
@@ -72,7 +75,7 @@ export function ExamRunner({ title, mode, subject, topic, preset, autoResume = f
     }
   }, [isReady, isLoggedIn, autoResume]);
 
-  // পরীক্ষা জমা দেওয়া এবং ফলাফল সংরক্ষণ
+  // পরীক্ষা জমা দেওয়া এবং ফলাফল সংরক্ষণ (লোকাল + সার্ভার)
   const submit = useCallback((reason: FinishReason) => {
     const current = sessionRef.current;
     if (!current) return;
@@ -80,6 +83,40 @@ export function ExamRunner({ title, mode, subject, topic, preset, autoResume = f
 
     const finishedAt = Date.now();
     recordAttempt({ session: current, reason, finishedAt });
+
+    // সার্ভারে ফলাফল জমা — ব্যর্থ হলেও লোকাল রেজাল্ট দেখাবে
+    const stats = evaluate(current);
+    const questionResults = current.questions.map((inst) => {
+      const question = getQuestionById(inst.id);
+      const chosen = current.answers[inst.id];
+      return {
+        questionId: inst.id,
+        chosen: chosen ?? null,
+        isCorrect: question ? chosen === question.correctIndex : false,
+      };
+    });
+
+    void apiFetch("/attempts", {
+      method: "POST",
+      body: {
+        title: current.title,
+        mode: current.mode,
+        total: current.questions.length,
+        correct: stats.correct,
+        wrong: stats.wrong,
+        skipped: stats.skipped,
+        score: stats.score,
+        percent: stats.percent,
+        passed: stats.passed,
+        durationSec: current.durationSec,
+        reason,
+        violations: current.violations,
+        startedAt: new Date(current.startedAt).toISOString(),
+        finishedAt: new Date(finishedAt).toISOString(),
+        questions: questionResults,
+      },
+    });
+
     clearSession();
     void leaveFullscreen();
     setFinish({ session: current, reason, finishedAt });
