@@ -17,6 +17,7 @@ import { attemptRouter } from "./modules/attempt/attempt.routes.js";
 import { jobPublicRouter } from "./modules/jobs/job.routes.js";
 import { currentAffairsPublicRouter } from "./modules/current-affairs/current-affairs.routes.js";
 import { bookmarkRouter } from "./modules/bookmarks/bookmark.routes.js";
+import { noteRouter } from "./modules/notes/note.routes.js";
 
 // ডাটাবেজ ও auth চালু হওয়ার পর এটি ডাকতে হবে
 export function createApp() {
@@ -77,6 +78,9 @@ export function createApp() {
 
   // বুকমার্ক (লগইন-প্রোটেক্টেড)
   app.use("/api/bookmarks", bookmarkRouter);
+
+  // পার্সোনাল নোট (লগইন-প্রোটেক্টেড)
+  app.use("/api/notes", noteRouter);
 
   // অ্যাডমিন রাউটস
   app.use("/api/admin", adminRouter);
