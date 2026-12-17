@@ -48,6 +48,38 @@ function computeStreak(dates: Set<string>): number {
   return streak;
 }
 
+export type MyRank = {
+  rank: number | null; // উইন্ডোতে কোনো attempt না থাকলে null
+  score: number;
+  totalUsers: number;
+};
+
+// নিজের র‍্যাঙ্ক: একই উইন্ডোর সব ব্যবহারকারীকে স্কোরে ক্রমানুযায়ী সাজিয়ে নিজের অবস্থান
+export async function getMyRank(userId: string, tab: LeaderboardTab): Promise<MyRank> {
+  const start = windowStart(tab);
+  const filter = start ? { finishedAt: { $gte: start } } : {};
+
+  const agg = await UserExamAttempt.aggregate([
+    { $match: filter },
+    {
+      $group: {
+        _id: "$userId",
+        score: { $sum: "$score" },
+      },
+    },
+    { $sort: { score: -1 } },
+  ]);
+
+  const totalUsers = agg.length;
+  const index = agg.findIndex((row) => String(row._id) === userId);
+
+  if (index === -1) {
+    return { rank: null, score: 0, totalUsers };
+  }
+
+  return { rank: index + 1, score: Math.round(agg[index].score ?? 0), totalUsers };
+}
+
 export async function getLeaderboard(tab: LeaderboardTab, limit = 10): Promise<LeaderboardEntry[]> {
   const start = windowStart(tab);
   const filter = start ? { finishedAt: { $gte: start } } : {};
