@@ -109,7 +109,7 @@ export const adminNav: AdminNavGroup[] = [
         href: "/admin/model-tests",
         label: "মডেল টেস্ট",
         icon: Target,
-        step: 12,
+        step: null,
         description: "ম্যানুয়াল ও নিয়মভিত্তিক মডেল টেস্ট তৈরি।",
         features: [
           "নিজে MCQ বেছে বা বিষয়ভিত্তিক নিয়ম দিয়ে স্বয়ংক্রিয় নির্বাচন",
