@@ -24,6 +24,7 @@ import { baseLinks, memberLinks } from "@/lib/nav";
 import { demoAccount } from "@/lib/dashboard-data";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import { useAuthPreview } from "@/components/providers/AuthPreviewProvider";
+import { useNotifications } from "@/lib/useNotifications";
 
 // প্রোফাইল ড্রপডাউনের লিংক
 const profileMenuLinks = [
@@ -31,12 +32,14 @@ const profileMenuLinks = [
   { href: "/profile", label: "প্রোফাইল", icon: User },
   { href: "/bookmarks", label: "বুকমার্ক", icon: Bookmark },
   { href: "/notes", label: "আমার নোট", icon: StickyNote },
+  { href: "/notifications", label: "নোটিফিকেশন", icon: Bell },
 ];
 
 export function Navbar() {
   const pathname = usePathname();
   const { isDark, toggleTheme } = useTheme();
   const { isLoggedIn, login, logout, name } = useAuthPreview();
+  const { unreadCount } = useNotifications(isLoggedIn);
   const displayName = name || demoAccount.name;
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -122,13 +125,18 @@ export function Navbar() {
               >
                 <Search size={18} />
               </button>
-              <button
+              <Link
+                href="/notifications"
                 aria-label="নোটিফিকেশন"
                 className="relative hidden rounded-md p-2 text-muted-foreground hover:bg-muted sm:flex"
               >
                 <Bell size={18} />
-                <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-red-500" />
-              </button>
+                {unreadCount > 0 && (
+                  <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                )}
+              </Link>
 
               {/* প্রোফাইল ড্রপডাউন */}
               <div className="relative" ref={profileRef}>

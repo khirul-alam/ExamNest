@@ -32,4 +32,5 @@ export const baseLinks: NavLink[] = [
 export const memberLinks: NavLink[] = [
   ...baseLinks,
   { href: "/leaderboard", label: "লিডারবোর্ড", icon: Trophy },
+  { href: "/notifications", label: "নোটিফিকেশন", icon: Star },
 ];

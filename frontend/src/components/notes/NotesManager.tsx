@@ -2,20 +2,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pencil, Search, StickyNote, Trash2 } from "lucide-react";
 import { formatBanglaDate } from "@/lib/format";
-import {
-  NOTE_BODY_MAX,
-  NOTE_TITLE_MAX,
-  createNote,
-  loadNotes,
-  saveNotes,
-  toLocalIsoDate,
-  type Note,
-} from "@/lib/notes";
 import { toBanglaNumber } from "@/lib/pricing";
 import { allSubjects } from "@/lib/subjects-data";
+import { useNotes, type Note } from "@/lib/useNotes";
 
 // নোটের সাথে জুড়ে দেওয়ার জন্য টপিকের তালিকা
 const topicOptions = allSubjects.flatMap((subject) =>
@@ -28,8 +20,16 @@ const topicOptions = allSubjects.flatMap((subject) =>
 );
 
 export function NotesManager() {
-  const [notes, setNotes] = useState<Note[]>([]);
-  const [ready, setReady] = useState(false);
+  const {
+    notes,
+    loading,
+    error: notesError,
+    createNote: createNoteApi,
+    updateNote: updateNoteApi,
+    deleteNote: deleteNoteApi,
+    togglePin,
+    refresh,
+  } = useNotes();
 
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -38,17 +38,8 @@ export function NotesManager() {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-
-  // পেজ খুললে ব্রাউজার থেকে নোট পড়া
-  useEffect(() => {
-    setNotes(loadNotes());
-    setReady(true);
-  }, []);
-
-  // নোট বদলালেই সংরক্ষণ (পড়া শেষ হওয়ার আগে নয়, নইলে পুরনো নোট মুছে যেত)
-  useEffect(() => {
-    if (ready) saveNotes(notes);
-  }, [notes, ready]);
+  const [submitting, setSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const resetForm = () => {
     setTitle("");
@@ -58,59 +49,76 @@ export function NotesManager() {
     setError("");
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanTitle = title.trim();
     const cleanBody = body.trim();
 
     if (!cleanTitle) return setError("নোটের শিরোনাম লিখুন");
-    if (cleanTitle.length > NOTE_TITLE_MAX) {
-      return setError(`শিরোনাম ${toBanglaNumber(NOTE_TITLE_MAX)} অক্ষরের বেশি হতে পারবে না`);
-    }
     if (!cleanBody) return setError("নোটের বিষয়বস্তু লিখুন");
-    if (cleanBody.length > NOTE_BODY_MAX) {
-      return setError(`বিষয়বস্তু ${toBanglaNumber(NOTE_BODY_MAX)} অক্ষরের বেশি হতে পারবে না`);
-    }
 
-    if (editingId) {
-      setNotes((prev) =>
-        prev.map((n) =>
-          n.id === editingId
-            ? { ...n, title: cleanTitle, body: cleanBody, topicKey, updatedAt: Date.now() }
-            : n,
-        ),
-      );
-    } else {
-      setNotes((prev) => [createNote({ title: cleanTitle, body: cleanBody, topicKey }), ...prev]);
+    setSubmitting(true);
+    setError("");
+
+    try {
+      const tags = topicKey ? [topicKey] : [];
+      if (editingId) {
+        const updated = await updateNoteApi(editingId, cleanTitle, cleanBody, tags);
+        if (updated) {
+          resetForm();
+        } else {
+          setError("নোট আপডেট করতে ব্যর্থ");
+        }
+      } else {
+        const created = await createNoteApi(cleanTitle, cleanBody, tags);
+        if (created) {
+          resetForm();
+        } else {
+          setError("নোট তৈরি করতে ব্যর্থ");
+        }
+      }
+    } catch {
+      setError("নেটওয়ার্ক ত্রুটি");
+    } finally {
+      setSubmitting(false);
     }
-    resetForm();
-  };
+  }, [title, body, topicKey, editingId, createNoteApi, updateNoteApi]);
 
   const startEdit = (note: Note) => {
-    setEditingId(note.id);
+    setEditingId(note._id);
     setTitle(note.title);
-    setBody(note.body);
-    setTopicKey(note.topicKey);
+    setBody(note.content);
+    setTopicKey(note.tags[0] || "");
     setError("");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   // মুছতে দুবার চাপতে হয় (ভুল করে মোছা ঠেকাতে)
-  const handleDelete = (id: string) => {
+  const handleDelete = useCallback(async (id: string) => {
     if (confirmDeleteId !== id) {
       setConfirmDeleteId(id);
       return;
     }
-    setNotes((prev) => prev.filter((n) => n.id !== id));
-    setConfirmDeleteId(null);
-    if (editingId === id) resetForm();
-  };
+    setDeletingId(id);
+    try {
+      const success = await deleteNoteApi(id);
+      if (!success) {
+        setError("নোট মুছতে ব্যর্থ");
+      }
+    } catch {
+      setError("নেটওয়ার্ক ত্রুটি");
+    } finally {
+      setDeletingId(null);
+      setConfirmDeleteId(null);
+      if (editingId === id) resetForm();
+    }
+  }, [confirmDeleteId, editingId, deleteNoteApi]);
 
   const visibleNotes = useMemo(() => {
     const term = search.trim().toLowerCase();
     return [...notes]
-      .filter((n) => !term || `${n.title} ${n.body}`.toLowerCase().includes(term))
-      .sort((a, b) => b.updatedAt - a.updatedAt);
+      .filter((n) => !term || `${n.title} ${n.content}`.toLowerCase().includes(term))
+      .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
   }, [notes, search]);
 
   const topicLabel = (key: string) => topicOptions.find((o) => o.key === key)?.label;
@@ -127,9 +135,11 @@ export function NotesManager() {
         </div>
       </div>
 
-      <p className="mb-4 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-xs">
-        নোটগুলো এখন শুধু এই ব্রাউজারে সংরক্ষিত হচ্ছে। ব্যাকএন্ড যুক্ত হলে আপনার অ্যাকাউন্টে থাকবে।
-      </p>
+      {notesError && (
+        <p className="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-600">
+          {notesError}
+        </p>
+      )}
 
       {/* নোট লেখার ফর্ম */}
       <form
@@ -144,8 +154,8 @@ export function NotesManager() {
           onChange={(e) => setTitle(e.target.value)}
           placeholder="শিরোনাম"
           aria-label="নোটের শিরোনাম"
-          maxLength={NOTE_TITLE_MAX}
           className="w-full rounded-lg border border-border bg-muted px-3 py-2 text-sm outline-none focus:border-primary"
+          disabled={submitting}
         />
 
         <select
@@ -153,6 +163,7 @@ export function NotesManager() {
           onChange={(e) => setTopicKey(e.target.value)}
           aria-label="সংশ্লিষ্ট টপিক"
           className="w-full rounded-lg border border-border bg-muted px-3 py-2 text-sm outline-none focus:border-primary"
+          disabled={submitting}
         >
           <option value="">কোনো টপিকের সাথে যুক্ত নয়</option>
           {topicOptions.map((option) => (
@@ -169,11 +180,11 @@ export function NotesManager() {
             rows={5}
             placeholder="নোট লিখুন..."
             aria-label="নোটের বিষয়বস্তু"
-            maxLength={NOTE_BODY_MAX}
             className="w-full resize-y rounded-lg border border-border bg-muted px-3 py-2 text-sm outline-none focus:border-primary"
+            disabled={submitting}
           />
           <p className="mt-1 text-right font-mono text-xs text-muted-foreground">
-            {toBanglaNumber(body.length)}/{toBanglaNumber(NOTE_BODY_MAX)}
+            {toBanglaNumber(body.length)}
           </p>
         </div>
 
@@ -182,14 +193,20 @@ export function NotesManager() {
         <div className="flex gap-2">
           <button
             type="submit"
-            className="rounded-lg bg-primary px-5 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
+            disabled={submitting}
+            className="rounded-lg bg-primary px-5 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {editingId ? "হালনাগাদ করুন" : "নোট সংরক্ষণ করুন"}
+            {submitting
+              ? "সংরক্ষণ হচ্ছে..."
+              : editingId
+              ? "হালনাগাদ করুন"
+              : "নোট সংরক্ষণ করুন"}
           </button>
           {editingId && (
             <button
               type="button"
               onClick={resetForm}
+              disabled={submitting}
               className="rounded-lg border border-border px-5 py-2 text-sm"
             >
               বাতিল
@@ -217,16 +234,20 @@ export function NotesManager() {
         </div>
       </div>
 
-      {!ready ? null : visibleNotes.length === 0 ? (
+      {loading ? (
+        <div className="flex justify-center py-16">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+        </div>
+      ) : visibleNotes.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border bg-card p-10 text-center text-sm text-muted-foreground">
           {notes.length === 0 ? "এখনও কোনো নোট লেখা হয়নি।" : "কোনো নোট পাওয়া যায়নি।"}
         </div>
       ) : (
         <ul className="space-y-3">
           {visibleNotes.map((note) => {
-            const label = topicLabel(note.topicKey);
+            const label = topicLabel(note.tags[0] || "");
             return (
-              <li key={note.id} className="rounded-xl border border-border bg-card p-4">
+              <li key={note._id} className="rounded-xl border border-border bg-card p-4">
                 <div className="mb-1 flex items-start justify-between gap-2">
                   <h3 className="font-semibold">{note.title}</h3>
                   <div className="flex shrink-0 gap-1">
@@ -234,31 +255,33 @@ export function NotesManager() {
                       onClick={() => startEdit(note)}
                       aria-label="সম্পাদনা"
                       className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-primary"
+                      disabled={submitting}
                     >
                       <Pencil size={14} />
                     </button>
                     <button
-                      onClick={() => handleDelete(note.id)}
+                      onClick={() => handleDelete(note._id)}
                       aria-label="মুছুন"
+                      disabled={submitting || deletingId === note._id}
                       className={`flex items-center gap-1 rounded p-1.5 text-xs hover:bg-muted ${
-                        confirmDeleteId === note.id ? "text-red-600" : "text-muted-foreground"
+                        confirmDeleteId === note._id ? "text-red-600" : "text-muted-foreground"
                       }`}
                     >
                       <Trash2 size={14} />
-                      {confirmDeleteId === note.id && "নিশ্চিত?"}
+                      {confirmDeleteId === note._id && "নিশ্চিত?"}
                     </button>
                   </div>
                 </div>
 
                 <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
-                  {note.body}
+                  {note.content}
                 </p>
 
                 <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-muted-foreground">
-                  <span>{formatBanglaDate(toLocalIsoDate(note.updatedAt))}</span>
+                  <span>{formatBanglaDate(note.updatedAt)}</span>
                   {label && (
                     <Link
-                      href={`/subjects/${note.topicKey}`}
+                      href={`/subjects/${note.tags[0]}`}
                       className="font-sans text-primary hover:underline"
                     >
                       📌 {label}

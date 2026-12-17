@@ -2,12 +2,11 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Bookmark, CheckCircle2, Loader2, Lock, Play, Trash2 } from "lucide-react";
 import { useStartSession } from "@/components/model-test/useStartSession";
 import { PyqQuestionCard } from "@/components/previous-questions/PyqQuestionCard";
 import { useQuestionProgress } from "@/components/previous-questions/useQuestionProgress";
-import { useStudyProgress } from "@/components/providers/StudyProgressPreviewProvider";
 import { ReportErrorModal } from "@/components/subjects/ReportErrorModal";
 import { estimateDurationMin, getQuestionHistory } from "@/lib/analytics";
 import { sessionFromQuestionIds } from "@/lib/custom-test";
@@ -24,6 +23,7 @@ import {
   type Topic,
 } from "@/lib/subjects-data";
 import { useAttempts } from "@/lib/useAttempts";
+import { useBookmarks } from "@/lib/useBookmarks";
 
 type Tab = "topics" | "questions";
 
@@ -67,23 +67,36 @@ function resolveSavedTopic(slug: string): SavedTopic {
 }
 
 export function BookmarksView({ initialTab = "topics" }: Props) {
-  const topicProgress = useStudyProgress();
   const questionProgress = useQuestionProgress();
   const { attempts } = useAttempts();
   const startSession = useStartSession();
+  const {
+    bookmarkedQuestionIds,
+    bookmarkedTopicSlugs,
+    ready,
+    toggleQuestion,
+    toggleTopic,
+    isQuestionBookmarked,
+    isTopicBookmarked,
+    refresh
+  } = useBookmarks();
 
   const [tab, setTab] = useState<Tab>(initialTab);
   const [subjectFilter, setSubjectFilter] = useState(ALL);
   const [reportTarget, setReportTarget] = useState<string | null>(null);
+  const [topicsLoading, setTopicsLoading] = useState(true);
 
   // সংরক্ষিত টপিক: সবচেয়ে নতুন সংরক্ষণ আগে, বন্ধ বা লুকানো টপিকসহ
-  const savedTopics = [...topicProgress.bookmarkedSlugs].reverse().map(resolveSavedTopic);
+  const savedTopics = useMemo(() =>
+    [...bookmarkedTopicSlugs].reverse().map(resolveSavedTopic),
+    [bookmarkedTopicSlugs]
+  );
   const unavailableCount = savedTopics.filter((t) => t.kind === "unavailable").length;
 
   // সংরক্ষিত প্রশ্ন: সবচেয়ে নতুন সংরক্ষণ আগে
   const savedQuestionIds = useMemo(
-    () => [...questionProgress.bookmarkedIds].reverse(),
-    [questionProgress.bookmarkedIds],
+    () => [...bookmarkedQuestionIds].reverse(),
+    [bookmarkedQuestionIds],
   );
 
   // যেসব বিষয়ের প্রশ্ন সংরক্ষিত আছে, শুধু সেগুলোই ফিল্টারে আসে
@@ -119,6 +132,16 @@ export function BookmarksView({ initialTab = "topics" }: Props) {
     });
     if (session) startSession(session);
   };
+
+  // টপিক বুকমার্ক টগল - ব্যাকএন্ড API কল
+  const handleToggleTopic = useCallback(async (slug: string) => {
+    await toggleTopic(slug);
+  }, [toggleTopic]);
+
+  // প্রশ্ন বুকমার্ক টগল - ব্যাকএন্ড API কল
+  const handleToggleQuestion = useCallback(async (id: string) => {
+    await toggleQuestion(id);
+  }, [toggleQuestion]);
 
   const tabs: { id: Tab; label: string; count: number }[] = [
     { id: "topics", label: "টপিক", count: savedTopics.length },
@@ -189,7 +212,7 @@ export function BookmarksView({ initialTab = "topics" }: Props) {
                   >
                     <p className="flex items-center gap-2 font-semibold hover:text-primary">
                       <span className="truncate">{item.topic.name}</span>
-                      {topicProgress.isCompleted(item.subject.slug, item.topic.slug) && (
+                      {isTopicBookmarked(item.slug) && (
                         <CheckCircle2 size={14} className="shrink-0 text-emerald-600" />
                       )}
                     </p>
@@ -198,7 +221,7 @@ export function BookmarksView({ initialTab = "topics" }: Props) {
                     </p>
                   </Link>
                   <button
-                    onClick={() => topicProgress.toggleBookmarkedSlug(item.slug)}
+                    onClick={() => handleToggleTopic(item.slug)}
                     aria-label={`${item.topic.name} বুকমার্ক থেকে সরান`}
                     className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-red-500"
                   >
@@ -229,7 +252,7 @@ export function BookmarksView({ initialTab = "topics" }: Props) {
                     </p>
                   </div>
                   <button
-                    onClick={() => topicProgress.toggleBookmarkedSlug(item.slug)}
+                    onClick={() => handleToggleTopic(item.slug)}
                     aria-label={`${item.name} বুকমার্ক থেকে সরান`}
                     className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-red-500"
                   >
@@ -243,7 +266,7 @@ export function BookmarksView({ initialTab = "topics" }: Props) {
 
       {/* সংরক্ষিত প্রশ্ন */}
       {tab === "questions" &&
-        (!questionProgress.ready ? (
+        (!ready ? (
           <div className="flex justify-center py-16">
             <Loader2 className="animate-spin text-primary" />
           </div>
@@ -304,11 +327,11 @@ export function BookmarksView({ initialTab = "topics" }: Props) {
                     label={`#${toBanglaNumber(index + 1)}`}
                     sources={getQuestionSources(id)}
                     isRead={questionProgress.isRead(id)}
-                    isBookmarked={questionProgress.isBookmarked(id)}
+                    isBookmarked={isQuestionBookmarked(id)}
                     isWrong={wrongSet.has(id)}
                     canAct
                     onToggleRead={() => questionProgress.toggleRead(id)}
-                    onToggleBookmark={() => questionProgress.toggleBookmark(id)}
+                    onToggleBookmark={() => handleToggleQuestion(id)}
                     onReport={setReportTarget}
                     onNeedLogin={() => undefined}
                   />

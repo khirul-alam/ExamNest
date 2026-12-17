@@ -1,26 +1,42 @@
 // frontend/src/components/leaderboard/LeaderboardView.tsx
 "use client";
 
-import { useState } from "react";
 import { Crown, Flame, Star, Trophy } from "lucide-react";
-import {
-  getLeaderboard,
-  leaderboardTabs,
-  myPosition,
-  type LeaderboardTab,
-} from "@/lib/leaderboard-data";
+import { useLeaderboard, LEADERBOARD_TABS } from "@/lib/useLeaderboard";
 import { toBanglaNumber } from "@/lib/pricing";
 
 const medals = ["🥇", "🥈", "🥉"];
 const medalColors = ["#f59e0b", "#94a3b8", "#cd7f32"];
 
 export function LeaderboardView() {
-  const [tab, setTab] = useState<LeaderboardTab>("weekly");
+  const { tab, entries, myPosition, loading, error, changeTab, refresh } = useLeaderboard();
 
-  const entries = getLeaderboard(tab);
-  const mine = myPosition[tab];
   // মঞ্চের ক্রম: ২য়, ১ম, ৩য়
-  const podium = [entries[1], entries[0], entries[2]];
+  const podium = entries.length >= 3 ? [entries[1], entries[0], entries[2]] : [];
+
+  if (loading) {
+    return (
+      <div className="flex justify-center py-16">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-6">
+        <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-6 text-center text-red-600">
+          {error}
+          <button
+            onClick={refresh}
+            className="mt-4 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+          >
+            আবার চেষ্টা করুন
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-6">
@@ -32,22 +48,17 @@ export function LeaderboardView() {
         </div>
       </div>
 
-      <p className="mb-4 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-xs">
-        এটি ডেমো তালিকা। আসল তালিকায় শুধু সেই ব্যবহারকারীদের নাম দেখাবে যাঁরা Profile সেটিংসে
-        &quot;লিডারবোর্ডে নাম দেখাও&quot; চালু রেখেছেন।
-      </p>
-
       {/* ট্যাব */}
       <div className="mb-6 flex gap-1 rounded-xl border border-border bg-muted p-1">
-        {leaderboardTabs.map((t) => (
+        {LEADERBOARD_TABS.map(({ id, label }) => (
           <button
-            key={t.id}
-            onClick={() => setTab(t.id)}
+            key={id}
+            onClick={() => changeTab(id)}
             className={`flex-1 rounded-lg py-2 text-sm font-medium transition-colors ${
-              tab === t.id ? "bg-card text-primary shadow" : "text-muted-foreground"
+              tab === id ? "bg-card text-primary shadow" : "text-muted-foreground"
             }`}
           >
-            {t.label}
+            {label}
           </button>
         ))}
       </div>
@@ -112,7 +123,7 @@ export function LeaderboardView() {
                 {toBanglaNumber(user.score)}
               </span>
               <span className="col-span-2 text-center font-mono text-sm">
-                {toBanglaNumber(user.accuracy)}%
+                {user.accuracy != null ? `${toBanglaNumber(user.accuracy)}%` : "—"}
               </span>
               <span className="col-span-2 hidden text-center font-mono text-sm text-red-500 sm:block">
                 🔥 {toBanglaNumber(user.streak)}
@@ -123,14 +134,16 @@ export function LeaderboardView() {
       </div>
 
       {/* আমার অবস্থান */}
-      <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4">
-        <Star size={16} className="text-primary" />
-        <span className="text-sm">আপনার বর্তমান র‍্যাঙ্ক:</span>
-        <span className="font-mono font-bold text-primary">#{toBanglaNumber(mine.rank)}</span>
-        <span className="ml-auto text-xs text-muted-foreground">
-          আরও {toBanglaNumber(mine.pointsToNext)} পয়েন্ট অর্জন করলে #{toBanglaNumber(mine.rank - 1)} হবেন
-        </span>
-      </div>
+      {myPosition && (
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4">
+          <Star size={16} className="text-primary" />
+          <span className="text-sm">আপনার বর্তমান র‍্যাঙ্ক:</span>
+          <span className="font-mono font-bold text-primary">#{toBanglaNumber(myPosition.rank)}</span>
+          <span className="ml-auto text-xs text-muted-foreground">
+            আরও {toBanglaNumber(myPosition.pointsToNext)} পয়েন্ট অর্জন করলে #{toBanglaNumber(myPosition.rank - 1)} হবেন
+          </span>
+        </div>
+      )}
     </div>
   );
 }

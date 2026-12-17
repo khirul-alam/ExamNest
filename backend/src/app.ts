@@ -19,6 +19,7 @@ import { currentAffairsPublicRouter } from "./modules/current-affairs/current-af
 import { bookmarkRouter } from "./modules/bookmarks/bookmark.routes.js";
 import { noteRouter } from "./modules/notes/note.routes.js";
 import { leaderboardRouter } from "./modules/leaderboard/leaderboard.routes.js";
+import { notificationRouter } from "./modules/notifications/notification.routes.js";
 
 // ডাটাবেজ ও auth চালু হওয়ার পর এটি ডাকতে হবে
 export function createApp() {
@@ -85,6 +86,9 @@ export function createApp() {
 
   // লিডারবোর্ড (পাবলিক)
   app.use("/api/leaderboard", leaderboardRouter);
+
+  // নোটিফিকেশন (লগইন-প্রোটেক্টেড)
+  app.use("/api/notifications", notificationRouter);
 
   // অ্যাডমিন রাউটস
   app.use("/api/admin", adminRouter);
