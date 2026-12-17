@@ -58,7 +58,9 @@ import { jobItems } from "@/lib/jobs-data";
 import { toBanglaNumber } from "@/lib/pricing";
 import { getTodayDayKey, weekDays } from "@/lib/study-schedule";
 import { allSubjects, getSubject } from "@/lib/subjects-data";
+import { useAuthPreview } from "@/components/providers/AuthPreviewProvider";
 import { useAttempts } from "@/lib/useAttempts";
+import { useMyRank } from "@/lib/useMyRank";
 import { useToday } from "@/lib/useToday";
 
 type Stat = {
@@ -89,6 +91,8 @@ export function DashboardView() {
   const studyProgress = useStudyProgress();
   const questionProgress = useQuestionProgress();
   const { attempts, ready } = useAttempts();
+  const { myRank } = useMyRank();
+  const auth = useAuthPreview();
   const today = useToday();
   const { goal, update: updateGoal } = useDailyGoal();
   const { schedule, update: updateSchedule } = useSchedule();
@@ -215,8 +219,10 @@ export function DashboardView() {
     {
       icon: Award,
       label: "র‍্যাঙ্ক",
-      value: "—",
-      sub: "ব্যাকএন্ড যুক্ত হলে",
+      value: myRank?.rank ? toBanglaNumber(myRank.rank) : "—",
+      sub: myRank?.rank
+        ? `মোট ${toBanglaNumber(myRank.totalUsers)} জনের মধ্যে`
+        : "সাম্প্রতিক পরীক্ষার পর দেখা যাবে",
       color: "#d97706",
     },
   ];
@@ -228,11 +234,14 @@ export function DashboardView() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-6">
       <div className="mb-6">
-        <h1 className="font-display text-2xl font-bold">স্বাগতম, {demoAccount.name}</h1>
+        <h1 className="font-display text-2xl font-bold">
+          স্বাগতম, {auth.isLoggedIn ? auth.name || demoAccount.name : demoAccount.name}
+        </h1>
         <p className="text-sm text-muted-foreground">{todayLabel}</p>
         <p className="mt-2 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-xs">
-          এখানকার সব তথ্য আপনার পরীক্ষা ও অনুশীলনের আসল ফলাফল থেকে হিসাব হচ্ছে এবং আপাতত এই
-          ব্রাউজারে জমা আছে। ব্যাকএন্ড যুক্ত হলে আপনার অ্যাকাউন্টে সংরক্ষিত হবে।
+          {auth.isLoggedIn
+            ? "এখানকার সব তথ্য আপনার অ্যাকাউন্টে সংরক্ষিত — পরীক্ষার ফলাফল, র‍্যাঙ্ক ও অগ্রগতি সব ব্যাকএন্ড থেকে আসে।"
+            : "এখন পর্যন্ত ফলাফল এই ব্রাউজারে জমা হচ্ছে। লগইন করলে আপনার অ্যাকাউন্টে সংরক্ষিত হবে।"}
         </p>
       </div>
 
