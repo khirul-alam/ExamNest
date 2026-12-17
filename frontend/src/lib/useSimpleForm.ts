@@ -6,16 +6,21 @@ import type { ZodTypeAny } from "zod";
 
 type FormValues = Record<string, string | boolean>;
 
+// boolean field গুলো literal `true`/`false` থেকে `boolean`-এ widen করা হয়,
+// তাই checkbox-এর `e.target.checked` (boolean) আবার লেখা যায়
+type WidenBooleans<T> = { [K in keyof T]: T[K] extends boolean ? boolean : T[K] };
+
 // ছোট ফর্ম হুক: মান ধরে রাখে এবং zod দিয়ে যাচাই করে ফিল্ড অনুযায়ী এরর দেয়
 export function useSimpleForm<T extends FormValues>(
   initial: T,
   schema: ZodTypeAny,
 ) {
-  const [values, setValues] = useState<T>(initial);
+  type W = WidenBooleans<T>;
+  const [values, setValues] = useState<W>(initial as W);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   // কোনো ফিল্ড বদলালে তার পুরনো এরর মুছে ফেলা হয়
-  const setValue = <K extends keyof T>(key: K, value: T[K]) => {
+  const setValue = <K extends keyof W>(key: K, value: W[K]) => {
     setValues((prev) => ({ ...prev, [key]: value }));
     setErrors((prev) => {
       const next = { ...prev };
