@@ -61,6 +61,7 @@ import { allSubjects, getSubject } from "@/lib/subjects-data";
 import { useAuthPreview } from "@/components/providers/AuthPreviewProvider";
 import { useAttempts } from "@/lib/useAttempts";
 import { useMyRank } from "@/lib/useMyRank";
+import { usePremiumStatus } from "@/lib/usePremiumStatus";
 import { useToday } from "@/lib/useToday";
 
 type Stat = {
@@ -92,6 +93,7 @@ export function DashboardView() {
   const questionProgress = useQuestionProgress();
   const { attempts, ready } = useAttempts();
   const { myRank } = useMyRank();
+  const { premium } = usePremiumStatus();
   const auth = useAuthPreview();
   const today = useToday();
   const { goal, update: updateGoal } = useDailyGoal();
@@ -227,8 +229,6 @@ export function DashboardView() {
     },
   ];
 
-  // ⚠️ ট্রায়ালের তথ্য ডেমো; নিবন্ধনের আসল তারিখ ব্যাকএন্ডে থাকবে
-  const trialPercent = Math.round((demoAccount.trialDaysLeft / demoAccount.trialDaysTotal) * 100);
   const todayLabel = `${weekDays[(today.getDay() + 1) % 7].label}, ${formatBanglaDate(todayIso)}`;
 
   return (
@@ -245,29 +245,60 @@ export function DashboardView() {
         </p>
       </div>
 
-      {/* ফ্রি ট্রায়ালের অবস্থা (ডেমো) */}
-      <div className="mb-6 flex flex-wrap items-center gap-4 rounded-xl border border-border bg-card p-4">
-        <div className="min-w-[220px] flex-1">
-          <div className="mb-1.5 flex items-center justify-between text-sm">
-            <span className="font-medium">{demoAccount.planName}</span>
-            <span className="font-mono text-xs text-muted-foreground">
-              আর {toBanglaNumber(demoAccount.trialDaysLeft)} দিন বাকি
-            </span>
+      {/* প্রিমিয়াম / ট্রায়াল অবস্থা (ব্যাকএন্ড থেকে আসা) */}
+      {auth.isLoggedIn && premium && (
+        <div className="mb-6 flex flex-wrap items-center gap-4 rounded-xl border border-border bg-card p-4">
+          <div className="min-w-[220px] flex-1">
+            <div className="mb-1.5 flex items-center justify-between text-sm">
+              <span className="font-medium">
+                {premium.isPremium
+                  ? "প্রিমিয়াম অ্যাকাউন্ট"
+                  : premium.isTrial
+                    ? "ফ্রি ট্রায়াল চলছে"
+                    : "ফ্রি প্ল্যান"}
+              </span>
+              <span className="font-mono text-xs text-muted-foreground">
+                {premium.daysLeft > 0
+                  ? `আর ${toBanglaNumber(premium.daysLeft)} দিন বাকি`
+                  : premium.isPremium
+                    ? "চালু আছে"
+                    : premium.isTrial
+                      ? "ট্রায়াল শেষ"
+                      : ""}
+              </span>
+            </div>
+            {premium.daysLeft > 0 && (
+              <div className="h-2 overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-primary"
+                  style={{ width: `${Math.min(100, (premium.daysLeft / 365) * 100)}%` }}
+                />
+              </div>
+            )}
+            {premium.isPremium ? (
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                প্রিমিয়াম সুবিধা সব খোলা আছে।
+              </p>
+            ) : premium.isTrial ? (
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                ট্রায়াল শেষে অ্যাকাউন্ট বিজ্ঞাপনসহ Read Mode-এ চলবে।
+              </p>
+            ) : (
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                প্রিমিয়াম নিলে সব ভিডিও, নোট ও মডেল টেস্ট খুলবে।
+              </p>
+            )}
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-muted">
-            <div className="h-full rounded-full bg-primary" style={{ width: `${trialPercent}%` }} />
-          </div>
-          <p className="mt-1.5 text-xs text-muted-foreground">
-            ট্রায়াল শেষে অ্যাকাউন্ট বিজ্ঞাপনসহ Read Mode-এ চলবে।
-          </p>
+          {!premium.isPremium && (
+            <Link
+              href="/pricing"
+              className="flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-foreground hover:opacity-90"
+            >
+              <Crown size={15} /> প্রিমিয়াম নিন
+            </Link>
+          )}
         </div>
-        <Link
-          href="/pricing"
-          className="flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-foreground hover:opacity-90"
-        >
-          <Crown size={15} /> প্রিমিয়াম নিন
-        </Link>
-      </div>
+      )}
 
       {/* উপরের পরিসংখ্যান */}
       <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
