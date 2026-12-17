@@ -137,11 +137,27 @@ export function LeaderboardView() {
       {myPosition && (
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4">
           <Star size={16} className="text-primary" />
-          <span className="text-sm">আপনার বর্তমান র‍্যাঙ্ক:</span>
-          <span className="font-mono font-bold text-primary">#{toBanglaNumber(myPosition.rank)}</span>
-          <span className="ml-auto text-xs text-muted-foreground">
-            আরও {toBanglaNumber(myPosition.pointsToNext)} পয়েন্ট অর্জন করলে #{toBanglaNumber(myPosition.rank - 1)} হবেন
-          </span>
+          {myPosition.rank === null ? (
+            <span className="text-sm">
+              এই সময়ে আপনি এখনো কোনো পরীক্ষা করেননি। শুরু করলে আপনার র‍্যাঙ্ক এখানে দেখা যাবে।
+            </span>
+          ) : myPosition.rank === 1 ? (
+            <>
+              <span className="text-sm">আপনি এখন শীর্ষে আছেন</span>
+              <span className="font-mono font-bold text-primary">#{toBanglaNumber(myPosition.rank)}</span>
+              <span className="ml-auto text-xs text-muted-foreground">
+                মোট {toBanglaNumber(myPosition.totalUsers)} জনের মধ্যে
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="text-sm">আপনার বর্তমান র‍্যাঙ্ক:</span>
+              <span className="font-mono font-bold text-primary">#{toBanglaNumber(myPosition.rank)}</span>
+              <span className="ml-auto text-xs text-muted-foreground">
+                আরও {toBanglaNumber(myPosition.pointsToNext)} পয়েন্ট অর্জন করলে #{toBanglaNumber(myPosition.rank - 1)} হবেন
+              </span>
+            </>
+          )}
         </div>
       )}
     </div>

@@ -22,8 +22,10 @@ export type LeaderboardResponse = {
 };
 
 export type MyPosition = {
-  rank: number;
-  pointsToNext: number;
+  rank: number | null; // উইন্ডোতে attempt না থাকলে null
+  score: number;
+  pointsToNext: number; // আগের র‍্যাঙ্কে (rank-1) যাওয়ার জন্য আরও কত পয়েন্ট দরকার
+  totalUsers: number;
 };
 
 export const LEADERBOARD_TABS: { id: LeaderboardTab; label: string }[] = [
@@ -58,17 +60,17 @@ export function useLeaderboard() {
     }
   }, []);
 
-  // আমার পজিশন লোড করা (আসলে এটি attempt থেকে আসে)
+  // আমার পজিশন: backend /leaderboard/my-rank থেকে আসে (লগদ-ইন ব্যবহারকারী)
   const loadMyPosition = useCallback(async (currentTab: LeaderboardTab) => {
-    // আমার পজিশন সরাসরি API থেকে আসে না, সেটা backend-এ একটা আলাদা route দরকার
-    // এখন পর্যন্ত ডেমো ডাটা ব্যবহার করব
-    const demoPositions: Record<LeaderboardTab, MyPosition> = {
-      daily: { rank: 57, pointsToNext: 12 },
-      weekly: { rank: 42, pointsToNext: 4 },
-      monthly: { rank: 38, pointsToNext: 30 },
-      overall: { rank: 120, pointsToNext: 85 },
-    };
-    setMyPosition(demoPositions[currentTab]);
+    try {
+      const res = await apiFetch<MyPosition>(`/leaderboard/my-rank?tab=${currentTab}`);
+      if (res.ok && res.data) {
+        setMyPosition(res.data);
+      }
+      // guest বা ব্যর্থ হলে myPosition null থেকে যায় — UI-তে "আপনার অবস্থান" লুকিয়ে থাকবে
+    } catch {
+      // নেটওয়ার্ক সমস্যা — কোনো এরর দেখানো হবে না
+    }
   }, []);
 
   useEffect(() => {
