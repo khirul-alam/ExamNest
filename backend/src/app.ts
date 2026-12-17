@@ -20,6 +20,7 @@ import { bookmarkRouter } from "./modules/bookmarks/bookmark.routes.js";
 import { noteRouter } from "./modules/notes/note.routes.js";
 import { leaderboardRouter } from "./modules/leaderboard/leaderboard.routes.js";
 import { notificationRouter } from "./modules/notifications/notification.routes.js";
+import { premiumRouter } from "./modules/premium/premium.routes.js";
 
 // ডাটাবেজ ও auth চালু হওয়ার পর এটি ডাকতে হবে
 export function createApp() {
@@ -89,6 +90,9 @@ export function createApp() {
 
   // নোটিফিকেশন (লগইন-প্রোটেক্টেড)
   app.use("/api/notifications", notificationRouter);
+
+  // প্রিমিয়াম মেম্বারশিপ (লগইন-প্রোটেক্টেড; activate শুধু অ্যাডমিন)
+  app.use("/api/premium", premiumRouter);
 
   // অ্যাডমিন রাউটস
   app.use("/api/admin", adminRouter);
