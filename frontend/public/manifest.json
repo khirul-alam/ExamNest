@@ -1,0 +1,25 @@
+{
+  "name": "ExamNest — BCS ও চাকরি প্রস্তুতি",
+  "short_name": "ExamNest",
+  "description": "MCQ Practice, Model Test, Current Affairs, Previous Year Questions এবং Smart Learning System — অফলাইনেও অনুশীলন চালিয়ে যান।",
+  "lang": "bn",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#0d6e4f",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

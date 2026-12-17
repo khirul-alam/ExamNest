@@ -12,12 +12,15 @@
 - **Dashboard Integration:** ড্যাশবোর্ডে স্মার্ট রিভিশন কার্ড যুক্ত করা হয়েছে।
 - **Admin Utilities:** অ্যাডমিন অ্যাকাউন্ট তৈরি এবং ভুল পাসওয়ার্ড রিসেট করার জন্য ডায়াগনস্টিক ও ইউটিলিটি স্ক্রিপ্ট যোগ করা হয়েছে।
 - **Exam System Fix:** পূর্বের কমিটে ভাঙা `ExamRunner.tsx` ও অন্যান্য পেজগুলো সঠিকভাবে রিস্টোর করা হয়েছে।
+- **Advanced User Features (Phase 4):** বুকমার্ক, নোট, লিডারবোর্ড ও নোটিফিকেশন — ব্যাকএন্ড মডেলসব `app.ts`-এ wire করা এবং ফ্রন্টএন্ডের `useBookmarks`/`useNotes`/`useLeaderboard`/`useNotifications` হুকস সব API-ভিত্তিক। লিডারবোর্ডের my-position আগে থেকেই `/leaderboard/my-rank`-এ যুক্ত।
+- **Premium & Payment (Phase 5):**
+  - ব্যাকএন্ড: `premium` মডিউল (`/premium/status`, অ্যাডমিন `/premium/activate`, ৭ দিনের ফ্রি ট্রায়াল) — কমিট `7f2a4f2`
+  - ব্যাকএন্ড: `payment` মডিউল (`/payments/orders`, mock confirm, অ্যাডমিন confirm/cancel) — কমিট `51108e8`
+  - ফ্রন্টএন্ড: `usePremiumStatus` হুক + ড্যাশবোর্ডের demo ট্রায়াল ব্যানারের জায়গায় আসল প্রিমিয়াম/ট্রায়াল অবস্থা — কমিট `8e78e69`
+- **Dashboard ↔ Backend:** `useAttempts` এখন লগইন করলে `/attempts` থেকে ডাটা টানে, না পেলে লোকাল ফলব্যাক। ড্যাশবোর্ডের demo ট্রায়াল ব্যানারও ব্যাকএন্ডের `/premium/status` দিয়ে বদলানো হয়েছে।
 
 ## ২. বাকি থাকা কাজ (Pending/Rest)
-- **Phase 4 (Advanced User Features):** বুকমার্ক (Bookmark), নোট (Personal Notes), লিডারবোর্ড (Leaderboard) এবং নোটিফিকেশন সিস্টেমের ব্যাকএন্ড ও ফ্রন্টএন্ড ইমপ্লিমেন্টেশন।
-- **Phase 5 (Premium & Payment):** পেমেন্ট গেটওয়ে (bKash/Nagad/SSLCommerz) এবং প্রিমিয়াম মেম্বারশিপের লজিক।
-- **Phase 6 (UI/UX & PWA):** PWA সাপোর্ট, মোবাইল অ্যাপ কনভার্সন এবং ফ্রন্টএন্ডের অবশিষ্ট ছোটখাটো টাইপ এরর ফিক্স করা।
-- **Dashboard ↔ Backend:** ড্যাশবোর্ড এখনো localStorage থেকে attempt পড়ে; Phase 4-এর সাথে ব্যাকএন্ডের `/api/attempts`-এর সাথে যুক্ত করতে হবে।
+- **Phase 6 (UI/UX & PWA):** PWA সাপোর্ট (manifest + service worker + offline), মোবাইল অ্যাপ কনভার্সন এবং ফ্রন্টএন্ডের অবশিষ্ট ছোটখাটো টাইপ এরর ফিক্স।
 
 ## ৩. পরবর্তী লক্ষ্য (Next Steps)
-পরের দিন কাজ শুরু করার সময় **Phase 4: Bookmarks, Notes, Leaderboard, Notifications** দিয়ে কাজ শুরু করা যাবে।
+**Phase 6: PWA ও মোবাইল** — `public/`-এ PWA manifest, service worker ও আইকন যোগ; লেআউটে service worker রিজিস্ট্রেশন; মোবাইল রেসপন্সিভ ফিক্স।
