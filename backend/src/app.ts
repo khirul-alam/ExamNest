@@ -16,6 +16,7 @@ import { revisionRouter } from "./modules/revision/revision.routes.js";
 import { attemptRouter } from "./modules/attempt/attempt.routes.js";
 import { jobPublicRouter } from "./modules/jobs/job.routes.js";
 import { currentAffairsPublicRouter } from "./modules/current-affairs/current-affairs.routes.js";
+import { modelTestPublicRouter } from "./modules/model-test/model-test.routes.js";
 import { bookmarkRouter } from "./modules/bookmarks/bookmark.routes.js";
 import { noteRouter } from "./modules/notes/note.routes.js";
 import { leaderboardRouter } from "./modules/leaderboard/leaderboard.routes.js";
@@ -79,6 +80,9 @@ export function createApp() {
 
   // কারেন্ট অ্যাফেয়ার্স (পাবলিক)
   app.use("/api/current-affairs", currentAffairsPublicRouter);
+
+  // মডেল টেস্ট (লগইন-প্রোটেক্টেড, শুধু প্রকাশিত)
+  app.use("/api/model-tests", modelTestPublicRouter);
 
   // বুকমার্ক (লগইন-প্রোটেক্টেড)
   app.use("/api/bookmarks", bookmarkRouter);

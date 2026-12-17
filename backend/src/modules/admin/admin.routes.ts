@@ -6,6 +6,7 @@ import { mcqRouter } from "../content/mcq.routes.js";
 import { snapshotRouter } from "../content/snapshot.routes.js";
 import { jobAdminRouter } from "../jobs/job.routes.js";
 import { currentAffairsAdminRouter } from "../current-affairs/current-affairs.routes.js";
+import { modelTestAdminRouter } from "../model-test/model-test.routes.js";
 
 export const adminRouter = Router();
 
@@ -32,3 +33,6 @@ adminRouter.use("/jobs", jobAdminRouter);
 
 // কারেন্ট অ্যাফেয়ার্স CRUD (/api/admin/current-affairs ...)
 adminRouter.use("/current-affairs", currentAffairsAdminRouter);
+
+// মডেল টেস্ট CRUD (/api/admin/model-tests ...)
+adminRouter.use("/model-tests", modelTestAdminRouter);
