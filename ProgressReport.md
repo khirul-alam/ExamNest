@@ -17,10 +17,17 @@
   - ব্যাকএন্ড: `premium` মডিউল (`/premium/status`, অ্যাডমিন `/premium/activate`, ৭ দিনের ফ্রি ট্রায়াল) — কমিট `7f2a4f2`
   - ব্যাকএন্ড: `payment` মডিউল (`/payments/orders`, mock confirm, অ্যাডমিন confirm/cancel) — কমিট `51108e8`
   - ফ্রন্টএন্ড: `usePremiumStatus` হুক + ড্যাশবোর্ডের demo ট্রায়াল ব্যানারের জায়গায় আসল প্রিমিয়াম/ট্রায়াল অবস্থা — কমিট `8e78e69`
+- **PWA & মোবাইল (Phase 6):**
+  - `public/manifest.json` (web app manifest), `public/icons/icon.svg` (৫১২×৫১২ আইকন) ও `public/sw.js` হ্যান্ড-রাইটেড service worker (static ক্যাশ-ফার্স্ট, `/api/*` সবসময় লাইভ, শুধু প্রোডে রিজিস্টার) — কমিট `2f4459d`
+  - `ServiceWorkerProvider` client কম্পোনেন্ট ও রুট লেআউটে PWA/`viewport` মেটাডাটা যুক্ত
+  - মোবাইল রেসপন্সিভ ভেরিফাইড (Navbar-এ মোবাইল মেনু, explorer-গুলো `sm:grid-cols` + `flex-wrap`), `tsc --noEmit` ক্লিন, প্রোডাকশন বিল্ড পাস
 - **Dashboard ↔ Backend:** `useAttempts` এখন লগইন করলে `/attempts` থেকে ডাটা টানে, না পেলে লোকাল ফলব্যাক। ড্যাশবোর্ডের demo ট্রায়াল ব্যানারও ব্যাকএন্ডের `/premium/status` দিয়ে বদলানো হয়েছে।
 
 ## ২. বাকি থাকা কাজ (Pending/Rest)
-- **Phase 6 (UI/UX & PWA):** PWA সাপোর্ট (manifest + service worker + offline), মোবাইল অ্যাপ কনভার্সন এবং ফ্রন্টএন্ডের অবশিষ্ট ছোটখাটো টাইপ এরর ফিক্স।
+- **নিরাপত্তা আপডেট (ঐচ্ছিক):** Next.js 16.4.4-এ একটি পরিচিত security advisory আছে — বিল্ড করার সময় Next.js নিজেই upgrade সুপারিশ করেছে। এখনো রান করা হয়নি; চাইলে আলাদা গিট worktree-তে `next upgrade` চালানো যাবে।
+- রোডম্যাপের ৬টি ফেস (Phase 1–6) সব শেষ হয়েছে।
 
 ## ৩. পরবর্তী লক্ষ্য (Next Steps)
-**Phase 6: PWA ও মোবাইল** — `public/`-এ PWA manifest, service worker ও আইকন যোগ; লেআউটে service worker রিজিস্ট্রেশন; মোবাইল রেসপন্সিভ ফিক্স।
+**Phase 6 সম্পন্ন হয়েছে** — PWA manifest, service worker ও আইকন যুক্ত, লেআউটে SW রিজিস্ট্রেশন ও `viewport` মেটাডাটা, মোবাইল রেসপন্সিভ ভেরিফাইড (কমিট `2f4459d`)। পরবর্তী পদক্ষেপ:
+- চাইলে Next.js-এর security advisory ঠিক করার জন্য upgrade (আলাদা worktree-তে, রিস্ক নিবৃতা)।
+- প্রোডাকশন ডিপ্লয়মেন্টে PWA পরীক্ষা (service worker শুধু `npm run build && next start`-এ কাজ করে; `next dev`-এ না)।
