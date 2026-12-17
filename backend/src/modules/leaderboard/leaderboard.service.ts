@@ -51,6 +51,7 @@ function computeStreak(dates: Set<string>): number {
 export type MyRank = {
   rank: number | null; // উইন্ডোতে কোনো attempt না থাকলে null
   score: number;
+  pointsToNext: number; // আগের র‍্যাঙ্কে (rank-1) যাওয়ার জন্য আরও কত পয়েন্ট দরকার
   totalUsers: number;
 };
 
@@ -74,10 +75,15 @@ export async function getMyRank(userId: string, tab: LeaderboardTab): Promise<My
   const index = agg.findIndex((row) => String(row._id) === userId);
 
   if (index === -1) {
-    return { rank: null, score: 0, totalUsers };
+    return { rank: null, score: 0, pointsToNext: 0, totalUsers };
   }
 
-  return { rank: index + 1, score: Math.round(agg[index].score ?? 0), totalUsers };
+  const myScore = Math.round(agg[index].score ?? 0);
+  // rank-1-এ উঠতে যথেষ্ট এক পয়েন্ট বাড়তে হবে; শীর্ষে থাকলে ০
+  const aheadScore = index === 0 ? 0 : Math.round(agg[index - 1].score ?? 0);
+  const pointsToNext = index === 0 ? 0 : Math.max(0, aheadScore - myScore + 1);
+
+  return { rank: index + 1, score: myScore, pointsToNext, totalUsers };
 }
 
 export async function getLeaderboard(tab: LeaderboardTab, limit = 10): Promise<LeaderboardEntry[]> {
