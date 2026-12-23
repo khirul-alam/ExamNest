@@ -8,6 +8,7 @@ import { jobAdminRouter } from "../jobs/job.routes.js";
 import { currentAffairsAdminRouter } from "../current-affairs/current-affairs.routes.js";
 import { modelTestAdminRouter } from "../model-test/model-test.routes.js";
 import { previousQuestionAdminRouter } from "../previous-question/previous-question.routes.js";
+import { userAdminRouter } from "../users/user.routes.js";
 
 export const adminRouter = Router();
 
@@ -40,3 +41,6 @@ adminRouter.use("/model-tests", modelTestAdminRouter);
 
 // বিগত প্রশ্ন CRUD (/api/admin/previous-questions ...)
 adminRouter.use("/previous-questions", previousQuestionAdminRouter);
+
+// ব্যবহারকারী তালিকা, বিস্তারিত, ব্লক/আন-ব্লক ও রিসেট লিংক (/api/admin/users ...)
+adminRouter.use("/users", userAdminRouter);

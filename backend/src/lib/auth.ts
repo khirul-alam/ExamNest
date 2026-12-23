@@ -2,6 +2,8 @@
 import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
+import { admin } from "better-auth/plugins";
+import { adminAc, userAc } from "better-auth/plugins/admin/access";
 import { env, isProduction } from "../config/env.js";
 import { getNativeDb } from "../db/connect.js";
 import { sendMail } from "./mailer.js";
@@ -24,6 +26,20 @@ function buildAuth() {
     baseURL: env.SERVER_URL,
     secret: env.BETTER_AUTH_SECRET,
     database: mongodbAdapter(db, { client }),
+
+    // অ্যাডমিন প্লাগিন: listUsers, banUser, unbanUser ইত্যাদি এন্ডপয়েন্ট দেয়
+    // এই অ্যাপের role-এর নাম "admin" না — "super_admin"/"content_admin"
+    // প্লাগিন চায়: adminRoles-এর প্রতিটি role প্লাগিনের roles কনফিগেশনে defined হতে হবে
+    plugins: [
+      admin({
+        adminRoles: ["super_admin", "content_admin"],
+        roles: {
+          super_admin: adminAc,
+          content_admin: adminAc,
+          user: userAc,
+        },
+      }),
+    ],
 
     // শুধু ফ্রন্টএন্ড থেকে আসা অনুরোধ বিশ্বাসযোগ্য
     trustedOrigins: [env.CLIENT_URL],
