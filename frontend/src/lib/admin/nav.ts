@@ -182,7 +182,7 @@ export const adminNav: AdminNavGroup[] = [
         href: "/admin/plans",
         label: "প্ল্যান ও মূল্য",
         icon: Tag,
-        step: 13,
+        step: null,
         description: "সাবস্ক্রিপশন প্ল্যান ও মূল্য ব্যবস্থাপনা (দামের সংস্করণসহ)।",
         features: [
           "দাম বদলালে নতুন সংস্করণ, চলমান সাবস্ক্রিপশনের দাম অপরিবর্তিত",
