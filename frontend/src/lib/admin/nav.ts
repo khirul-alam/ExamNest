@@ -121,7 +121,7 @@ export const adminNav: AdminNavGroup[] = [
         href: "/admin/previous-questions",
         label: "বিগত প্রশ্ন",
         icon: Clock,
-        step: 12,
+        step: null,
         description: "প্রতিষ্ঠান → পদ → পরীক্ষা → প্রশ্ন-সংযোগ।",
         features: [
           "প্রতিষ্ঠান ও পদ ব্যবস্থাপনা",
