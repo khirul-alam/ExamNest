@@ -158,7 +158,7 @@ export const adminNav: AdminNavGroup[] = [
         href: "/admin/users",
         label: "ব্যবহারকারী",
         icon: Users,
-        step: 13,
+        step: null,
         description: "ব্যবহারকারীর তালিকা ও বিস্তারিত।",
         features: [
           "নাম, যোগাযোগ, নিবন্ধনের তারিখ, অ্যাকাউন্ট ও সাবস্ক্রিপশনের অবস্থা",
