@@ -194,7 +194,7 @@ export const adminNav: AdminNavGroup[] = [
         href: "/admin/subscriptions",
         label: "সাবস্ক্রিপশন",
         icon: CreditCard,
-        step: 13,
+        step: null,
         description: "চলমান, মেয়াদোত্তীর্ণ ও বাতিল সাবস্ক্রিপশন।",
         features: ["অবস্থা অনুযায়ী ফিল্টার", "মেয়াদ বাড়ানো বা বদল"],
       },
