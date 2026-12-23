@@ -11,6 +11,7 @@ import { previousQuestionAdminRouter } from "../previous-question/previous-quest
 import { userAdminRouter } from "../users/user.routes.js";
 import { corporateAdminRouter } from "../corporate/corporate.routes.js";
 import { plansAdminRouter } from "../plans/plan.routes.js";
+import { subscriptionAdminRouter } from "../subscriptions/subscription.routes.js";
 
 export const adminRouter = Router();
 
@@ -52,3 +53,6 @@ adminRouter.use("/corporate", corporateAdminRouter);
 
 // প্ল্যান ও দাম CRUD, দামের ইতিহাস, কুপন/ছাড় (/api/admin/plans, /api/admin/plans/coupons ...)
 adminRouter.use("/plans", plansAdminRouter);
+
+// সাবস্ক্রিপশন তালিকা, অবস্থা ফিল্টার, মেয়াদ বাড়ানো/বদল, বাতিল/ফেরাটানা (/api/admin/subscriptions ...)
+adminRouter.use("/subscriptions", subscriptionAdminRouter);

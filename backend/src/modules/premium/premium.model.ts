@@ -17,6 +17,8 @@ const premiumStatusSchema = new Schema(
     userId: { type: String, required: true, index: true },
     // শেষ ক্রয়/কম্পিউট করা সময়; trialEndAt = max(signup + 7 দিন, paidUntil + paidEndAt)
     paidUntil: { type: Date, default: null },
+    // অ্যাডমিন বাতিল করলে সময় ধরে; extend/set মেয়াদ বদলে ফের চালু হয়
+    cancelledAt: { type: Date, default: null },
     lastCheckedAt: { type: Date, default: Date.now },
   },
   { collection: "premium_status" },
