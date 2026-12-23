@@ -7,6 +7,7 @@ import { snapshotRouter } from "../content/snapshot.routes.js";
 import { jobAdminRouter } from "../jobs/job.routes.js";
 import { currentAffairsAdminRouter } from "../current-affairs/current-affairs.routes.js";
 import { modelTestAdminRouter } from "../model-test/model-test.routes.js";
+import { previousQuestionAdminRouter } from "../previous-question/previous-question.routes.js";
 
 export const adminRouter = Router();
 
@@ -36,3 +37,6 @@ adminRouter.use("/current-affairs", currentAffairsAdminRouter);
 
 // মডেল টেস্ট CRUD (/api/admin/model-tests ...)
 adminRouter.use("/model-tests", modelTestAdminRouter);
+
+// বিগত প্রশ্ন CRUD (/api/admin/previous-questions ...)
+adminRouter.use("/previous-questions", previousQuestionAdminRouter);

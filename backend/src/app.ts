@@ -17,6 +17,7 @@ import { attemptRouter } from "./modules/attempt/attempt.routes.js";
 import { jobPublicRouter } from "./modules/jobs/job.routes.js";
 import { currentAffairsPublicRouter } from "./modules/current-affairs/current-affairs.routes.js";
 import { modelTestPublicRouter } from "./modules/model-test/model-test.routes.js";
+import { previousQuestionPublicRouter } from "./modules/previous-question/previous-question.routes.js";
 import { bookmarkRouter } from "./modules/bookmarks/bookmark.routes.js";
 import { noteRouter } from "./modules/notes/note.routes.js";
 import { leaderboardRouter } from "./modules/leaderboard/leaderboard.routes.js";
@@ -83,6 +84,9 @@ export function createApp() {
 
   // মডেল টেস্ট (লগইন-প্রোটেক্টেড, শুধু প্রকাশিত)
   app.use("/api/model-tests", modelTestPublicRouter);
+
+  // বিগত প্রশ্ন (লগইন-প্রোটেক্টেড, শুধু প্রকাশিত)
+  app.use("/api/previous-questions", previousQuestionPublicRouter);
 
   // বুকমার্ক (লগইন-প্রোটেক্টেড)
   app.use("/api/bookmarks", bookmarkRouter);
