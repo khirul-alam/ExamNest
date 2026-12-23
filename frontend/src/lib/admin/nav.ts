@@ -170,7 +170,7 @@ export const adminNav: AdminNavGroup[] = [
         href: "/admin/corporate",
         label: "কর্পোরেট",
         icon: Building2,
-        step: 13,
+        step: null,
         description: "কোচিং সেন্টার ও প্রতিষ্ঠানের অ্যাকাউন্ট।",
         features: [
           "মেয়াদ, আসন সংখ্যা (ন্যূনতম ২০) ও মোট মূল্য",
