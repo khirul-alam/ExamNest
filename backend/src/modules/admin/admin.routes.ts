@@ -9,6 +9,8 @@ import { currentAffairsAdminRouter } from "../current-affairs/current-affairs.ro
 import { modelTestAdminRouter } from "../model-test/model-test.routes.js";
 import { previousQuestionAdminRouter } from "../previous-question/previous-question.routes.js";
 import { userAdminRouter } from "../users/user.routes.js";
+import { corporateAdminRouter } from "../corporate/corporate.routes.js";
+import { plansAdminRouter } from "../plans/plan.routes.js";
 
 export const adminRouter = Router();
 
@@ -44,3 +46,9 @@ adminRouter.use("/previous-questions", previousQuestionAdminRouter);
 
 // ব্যবহারকারী তালিকা, বিস্তারিত, ব্লক/আন-ব্লক ও রিসেট লিংক (/api/admin/users ...)
 adminRouter.use("/users", userAdminRouter);
+
+// কর্পোরেট অ্যাকাউন্ট CRUD, ছাত্র যোগ (ইমেইল/মোবাইল/CSV) (/api/admin/corporate ...)
+adminRouter.use("/corporate", corporateAdminRouter);
+
+// প্ল্যান ও দাম CRUD, দামের ইতিহাস, কুপন/ছাড় (/api/admin/plans, /api/admin/plans/coupons ...)
+adminRouter.use("/plans", plansAdminRouter);
