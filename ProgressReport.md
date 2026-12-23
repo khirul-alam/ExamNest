@@ -22,12 +22,20 @@
   - `ServiceWorkerProvider` client কম্পোনেন্ট ও রুট লেআউটে PWA/`viewport` মেটাডাটা যুক্ত
   - মোবাইল রেসপন্সিভ ভেরিফাইড (Navbar-এ মোবাইল মেনু, explorer-গুলো `sm:grid-cols` + `flex-wrap`), `tsc --noEmit` ক্লিন, প্রোডাকশন বিল্ড পাস
 - **Dashboard ↔ Backend:** `useAttempts` এখন লগইন করলে `/attempts` থেকে ডাটা টানে, না পেলে লোকাল ফলব্যাক। ড্যাশবোর্ডের demo ট্রায়াল ব্যানারও ব্যাকএন্ডের `/premium/status` দিয়ে বদলানো হয়েছে।
+- **নিরাপত্তা আপডেট (সম্পন্ন):** Next.js 16.4.4 → 16.5.3-এ upgrade করা হয়েছে (security advisory) — কমিট `2de6eef`।
+- **Model Tests (মডেল টেস্ট) অ্যাডমিন CRUD:**
+  - ব্যাকএন্ড: `model-test` মডিউল — `model_test.model/service/routes`, public API (`/api/model-tests`, শুধু প্রকাশিত) ও admin CRUD (`/api/admin/model-tests`) — কমিট `e85cdfe`
+  - ফ্রন্টএন্ড: `/admin/model-tests` অ্যাডমিন CRUD পেজ (সৃষ্টি/সম্পাদনা/মুছুন, MCQ বাছাই, সার্চ ও স্ট্যাটাস ফিল্টার), nav-এ placeholder-এর জায়গায় আসল পেজ — কমিট `5cd873f`
+- **Previous Questions (বিগত প্রশ্ন) অ্যাডমিন CRUD:**
+  - ব্যাকএন্ড: `previous-question` মডিউল — `previous_questions` কালেকশন (এক ডকুমেন্ট = এক বিগত পরীক্ষা: name, organization, post, year, kind, questionIds, status), public API (`/api/previous-questions`, লগইন-প্রোটেক্টেড, শুধু প্রকাশিত) ও admin CRUD (`/api/admin/previous-questions`)
+  - ফ্রন্টএন্ড: `/admin/previous-questions` অ্যাডমিন CRUD পেজ (সৃষ্টি/সম্পাদনা/মুছুন, প্রতিষ্ঠান datalist, প্রশ্ন বাছাই, সার্চ ও প্রতিষ্ঠান ফিল্টার), nav-এর "ধাপ 12-এ তৈরি হবে" placeholder-এর জায়গায় আসল পেজ (`step: null`)
+  - যাচাই: দুই সাইডের typecheck ক্লিন; রাউট মাউন্টেড (লগইন-বিরহীন 401 রেসপনস)
 
 ## ২. বাকি থাকা কাজ (Pending/Rest)
-- **নিরাপত্তা আপডেট (ঐচ্ছিক):** Next.js 16.4.4-এ একটি পরিচিত security advisory আছে — বিল্ড করার সময় Next.js নিজেই upgrade সুপারিশ করেছে। এখনো রান করা হয়নি; চাইলে আলাদা গিট worktree-তে `next upgrade` চালানো যাবে।
-- রোডম্যাপের ৬টি ফেস (Phase 1–6) সব শেষ হয়েছে।
+- রোডম্যাপের ৬টি ফেস (Phase 1–6) সব শেষ হয়েছে, সাথে মডেল টেস্ট ও বিগত প্রশ্ন অ্যাডমিন পেজও যুক্ত হয়েছে।
+- বিগত প্রশ্ন পেজের MCQ ডাটা এখন Admin Panel থেকে আসছে; ভবিষ্যতে পিডিএফ/ফাইল থেকে বিগত প্রশ্ন ইমপোর্টের সুবিধা যোগ করা যাবে।
 
 ## ৩. পরবর্তী লক্ষ্য (Next Steps)
-**Phase 6 সম্পন্ন হয়েছে** — PWA manifest, service worker ও আইকন যুক্ত, লেআউটে SW রিজিস্ট্রেশন ও `viewport` মেটাডাটা, মোবাইল রেসপন্সিভ ভেরিফাইড (কমিট `2f4459d`)। পরবর্তী পদক্ষেপ:
-- চাইলে Next.js-এর security advisory ঠিক করার জন্য upgrade (আলাদা worktree-তে, রিস্ক নিবৃতা)।
+**Phase 6 সম্পন্ন** — PWA manifest, service worker ও আইকন যুক্ত, লেআউটে SW রিজিস্ট্রেশন ও `viewport` মেটাডাটা, মোবাইল রেসপন্সিভ ভেরিফাইড (কমিট `2f4459d`)। Next.js security advisoryও ঠিক হয়েছে (কমিট `2de6eef`)। পরবর্তী পদক্ষেপ:
 - প্রোডাকশন ডিপ্লয়মেন্টে PWA পরীক্ষা (service worker শুধু `npm run build && next start`-এ কাজ করে; `next dev`-এ না)।
+- প্রোডাকশনে `previous_questions` ও `model_tests` কালেকশনে আসল ডাটা যোগ করা, এবং প্রয়োজনে পিডিএফ থেকে প্রশ্ন ইমপোর্টের টুল তৈরি।
