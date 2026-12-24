@@ -17,6 +17,7 @@ import { feedbackAdminRouter } from "../feedback/feedback.routes.js";
 import { reportsAdminRouter } from "../reports/reports.routes.js";
 import { noticesAdminRouter } from "../notices/notices.routes.js";
 import { adminsAdminRouter } from "../admins/admins.routes.js";
+import { auditLogAdminRouter } from "../audit/audit-log.routes.js";
 
 export const adminRouter = Router();
 
@@ -76,3 +77,6 @@ adminRouter.use("/notices", noticesAdminRouter);
 
 // অ্যাডমিন ও অনুমতি: ভূমিকা বদল, লগইনের ইতিহাস, সেশন বাতিল (/api/admin/admins ...)
 adminRouter.use("/admins", adminsAdminRouter);
+
+// অডিট লগ: কে কখন কী বদলেছেন, আগের ও নতুন মানসহ (/api/admin/audit-logs ...)
+adminRouter.use("/audit-logs", auditLogAdminRouter);
