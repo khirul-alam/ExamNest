@@ -263,7 +263,7 @@ export const adminNav: AdminNavGroup[] = [
         href: "/admin/settings",
         label: "সেটিংস",
         icon: Settings,
-        step: 14,
+        step: null,
         description: "প্ল্যাটফর্মের সাধারণ তথ্য ও নিয়মের সেটিংস।",
         features: [
           "যোগাযোগের ইমেইল, ফোন ও ঠিকানা",
