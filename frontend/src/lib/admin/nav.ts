@@ -202,7 +202,7 @@ export const adminNav: AdminNavGroup[] = [
         href: "/admin/payments",
         label: "পেমেন্ট",
         icon: Wallet,
-        step: 13,
+        step: null,
         description: "লেনদেনের তালিকা (পেমেন্ট রেকর্ড অপরিবর্তনীয়)।",
         features: ["সফল, ব্যর্থ ও ফেরতের তালিকা", "তারিখ ও পদ্ধতি অনুযায়ী ফিল্টার"],
       },
