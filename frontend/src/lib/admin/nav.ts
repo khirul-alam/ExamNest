@@ -227,7 +227,7 @@ export const adminNav: AdminNavGroup[] = [
         href: "/admin/notices",
         label: "ঘোষণা",
         icon: Megaphone,
-        step: 14,
+        step: null,
         description: "নোটিশ বার, ব্যানার ও ঘোষণা।",
         features: ["স্ক্রলিং নোটিশের লেখা সম্পাদনা", "ব্যানার ও বিজ্ঞাপনের স্লট নিয়ন্ত্রণ"],
       },
