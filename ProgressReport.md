@@ -50,12 +50,16 @@
   - ব্যাকএন্ড: `payment-admin.routes.ts` — পেমেন্ট অর্ডার তালিকা (`/api/admin/payments`, ফিল্টার: স্ট্যাটাস/প্রোভাইডার/সার্চ (নাম/ইমেইল/অর্ডার আইডি)/তারিখ পরিসর), `payment.service.ts`-এ `listAllOrdersForAdmin` (Better Auth-এর user কালেকশন join, পেজিনেশন), pending অর্ডার হাতে পরিশোধিত করা (`POST /api/admin/payments/orders/:providerOrderId/confirm` → completeOrder)
   - ফ্রন্টএন্ড: `/admin/payments` পেজ — অর্ডার টেবিল (ব্যবহারকারী, অর্ডার, পরিমাণ, পদ্ধতি, তারিখ, অবস্থা, অ্যাকশন), সার্চ ও স্ট্যাটাস/প্রোভাইডার/তারিখ ফিল্টার, অবস্থা ব্যাজ (pending→amber, paid→emerald, failed→red, cancelled→slate), pending অর্ডারের জন্য "পরিশোধ" বাটন, বিস্তারিত মোডাল; nav-এর "ধাপ ১৩-এ তৈরি হবে" placeholder-এর জায়গায় আসল পেজ (`step: null`)
   - যাচাই: দুই সাইডের typecheck ক্লিন; endpoint টেস্ট করা (লগইন-বিরহীনে 401, পেজ লোড হচ্ছে)
+- **Reports & Feedback (রিপোর্ট ও মতামত) অ্যাডমিন পেজ:**
+  - ব্যাকএন্ড: `feedback` মডিউল — `feedback_reports` কালেকশন (userId, kind (error/feedback), targetType (mcq/topic/subject), targetId, targetLabel, description, screenshot, status (pending→reviewing→resolved/rejected), statusNote, statusChangedAt + timestamps), অ্যাডমিন তালিকা (`/api/admin/feedback`, Better Auth-এর user কালেকশন join, status/kind ফিল্টার + নাম/ইমেইল/বিবরণ সার্চ, অবস্থা-ক্রম অনুযায়ী সর্ট), অবস্থা বদল (`POST /api/admin/feedback/:id/status` + টীকা, অডিট লগসহ)
+  - ফ্রন্টএন্ড: `/admin/feedback` পেজ — রিপোর্ট টেবিল (ব্যবহারকারী, ধরন, লক্ষ্য, বিবরণ, তারিখ, অবস্থা, অ্যাকশন), সার্চ ও ধরন/অবস্থা ফিল্টার, অবস্থা ব্যাজ (pending→amber, reviewing→blue, resolved→emerald, rejected→red), লক্ষ্য অনুযায়ী সরাসরি সম্পাদনা পেজ-এ যাওয়ার লিংক (`/admin/mcq/{id}` · `/admin/topics/{id}` · `/admin/subjects/{id}`), বিস্তারিত মোডাল (বিবরণ, স্ক্রিনশট, অবস্থার টীকা ও status-change বাটন); nav-এর "ধাপ ১৪-এ তৈরি হবে" placeholder-এর জায়গায় আসল পেজ (`step: null`)
+  - যাচাই: দুই সাইডের typecheck ক্লিন; endpoint টেস্ট করা (লগইন-বিরহীনে 401, পেজ লোড হচ্ছে)
 
 
 ## ২. বাকি থাকা কাজ (Pending/Rest)
 - রোডম্যাপের ৬টি ফেস (Phase 1–6) সব শেষ হয়েছে, সাথে মডেল টেস্ট, বিগত প্রশ্ন, ব্যবহারকারী, কর্পোরেট, প্ল্যান ও সাবস্ক্রিপশন অ্যাডমিন পেজও যুক্ত হয়েছে।
 - বিগত প্রশ্ন পেজের MCQ ডাটা এখন Admin Panel থেকে আসছে; ভবিষ্যতে পিডিএফ/ফাইল থেকে বিগত প্রশ্ন ইমপোর্টের সুবিধা যোগ করা যাবে।
-- ধাপ ১৩ (পেমেন্ট) সম্পন্ন। ধাপ ১৪-এর বাকি অ্যাডমিন পেজ (রিপোর্ট ও মতামত) এখনো placeholder — পরে তৈরি হবে।
+- ধাপ ১৩ (পেমেন্ট) ও ধাপ ১৪-এর রিপোর্ট ও মতামত পেজ দুটোই সম্পন্ন। ধাপ ১৪-এর বাকি অ্যাডমিন পেজ (যেমন ঘোষণা/নোটিশ) এখনো placeholder — পরে তৈরি হবে।
 
 ## ৩. পরবর্তী লক্ষ্য (Next Steps)
 **Phase 6 সম্পন্ন** — PWA manifest, service worker ও আইকন যুক্ত, লেআউটে SW রিজিস্ট্রেশন ও `viewport` মেটাডাটা, মোবাইল রেসপন্সিভ ভেরিফাইড (কমিট `2f4459d`)। Next.js security advisoryও ঠিক হয়েছে (কমিট `2de6eef`)। পরবর্তী পদক্ষেপ:
