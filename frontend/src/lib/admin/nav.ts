@@ -215,7 +215,7 @@ export const adminNav: AdminNavGroup[] = [
         href: "/admin/feedback",
         label: "রিপোর্ট ও মতামত",
         icon: Flag,
-        step: 14,
+        step: null,
         description: "শিক্ষার্থীদের পাঠানো ভুল রিপোর্ট ও মতামত।",
         features: [
           "ভুলের ধরন, বিবরণ ও স্ক্রিনশট",
