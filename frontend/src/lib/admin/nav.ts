@@ -255,7 +255,7 @@ export const adminNav: AdminNavGroup[] = [
         href: "/admin/recycle-bin",
         label: "রিসাইকেল বিন",
         icon: Trash2,
-        step: 14,
+        step: null,
         description: "মোছা কনটেন্ট পুনরুদ্ধার।",
         features: ["বিষয়, টপিক ও MCQ-র soft delete পুনরুদ্ধার", "স্থায়ীভাবে মোছার আগে নিশ্চিতকরণ"],
       },
