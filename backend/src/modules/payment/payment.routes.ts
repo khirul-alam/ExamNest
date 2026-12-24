@@ -1,13 +1,11 @@
 // backend/src/modules/payment/payment.routes.ts
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
-import { requireAdmin } from "../../middleware/require-role.js";
 import { requireSession } from "../../middleware/require-session.js";
 import {
   cancelOrder,
   completeOrder,
   createOrder,
-  listAllOrders,
   listUserOrders,
   mockConfirm,
 } from "./payment.service.js";
@@ -47,17 +45,5 @@ paymentRouter.post("/orders/:providerOrderId/cancel", requireSession, async (req
   res.json(order);
 });
 
-// অ্যাডমিন: সব অর্ডারের তালিকা
-paymentRouter.get("/orders/all", ...requireAdmin, async (_req: Request, res: Response) => {
-  res.json(await listAllOrders());
-});
-
 // অ্যাডমিন: হাতে অর্ডার কনফার্ম (ডেমো; webhook না আসলে)
-paymentRouter.post(
-  "/orders/:providerOrderId/confirm",
-  ...requireAdmin,
-  async (req: Request, res: Response) => {
-    const order = await completeOrder(String(req.params.providerOrderId));
-    res.json(order);
-  },
-);
+// নোট: অ্যাডমিন তালিকা এখন /api/admin/payments-এ পাওয়া যায় (payment-admin.routes.ts)

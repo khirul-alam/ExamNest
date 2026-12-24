@@ -12,6 +12,7 @@ import { userAdminRouter } from "../users/user.routes.js";
 import { corporateAdminRouter } from "../corporate/corporate.routes.js";
 import { plansAdminRouter } from "../plans/plan.routes.js";
 import { subscriptionAdminRouter } from "../subscriptions/subscription.routes.js";
+import { paymentAdminRouter } from "../payment/payment-admin.routes.js";
 
 export const adminRouter = Router();
 
@@ -56,3 +57,6 @@ adminRouter.use("/plans", plansAdminRouter);
 
 // সাবস্ক্রিপশন তালিকা, অবস্থা ফিল্টার, মেয়াদ বাড়ানো/বদল, বাতিল/ফেরাটানা (/api/admin/subscriptions ...)
 adminRouter.use("/subscriptions", subscriptionAdminRouter);
+
+// পেমেন্ট ওয়াইজম: অর্ডার তালিকা, ফিল্টার, পরিশোধিত করা (/api/admin/payments ...)
+adminRouter.use("/payments", paymentAdminRouter);
