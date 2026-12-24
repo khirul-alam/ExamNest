@@ -235,7 +235,7 @@ export const adminNav: AdminNavGroup[] = [
         href: "/admin/admins",
         label: "অ্যাডমিন ও অনুমতি",
         icon: ShieldCheck,
-        step: 14,
+        step: null,
         description: "অ্যাডমিন অ্যাকাউন্ট ও ভূমিকা-ভিত্তিক অনুমতি।",
         features: [
           "Super Admin, Content Admin, পরে Finance ও Support",
