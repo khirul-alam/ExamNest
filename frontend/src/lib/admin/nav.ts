@@ -247,7 +247,7 @@ export const adminNav: AdminNavGroup[] = [
         href: "/admin/audit-logs",
         label: "Audit Log",
         icon: History,
-        step: 14,
+        step: null,
         description: "কে, কখন, কী বদলেছেন তার সম্পূর্ণ ইতিহাস।",
         features: ["দাম, MCQ-র উত্তর ও টপিক বন্ধ করার মতো পরিবর্তন", "আগের ও নতুন মান পাশাপাশি"],
       },
