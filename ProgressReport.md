@@ -54,12 +54,16 @@
   - ব্যাকএন্ড: `feedback` মডিউল — `feedback_reports` কালেকশন (userId, kind (error/feedback), targetType (mcq/topic/subject), targetId, targetLabel, description, screenshot, status (pending→reviewing→resolved/rejected), statusNote, statusChangedAt + timestamps), অ্যাডমিন তালিকা (`/api/admin/feedback`, Better Auth-এর user কালেকশন join, status/kind ফিল্টার + নাম/ইমেইল/বিবরণ সার্চ, অবস্থা-ক্রম অনুযায়ী সর্ট), অবস্থা বদল (`POST /api/admin/feedback/:id/status` + টীকা, অডিট লগসহ)
   - ফ্রন্টএন্ড: `/admin/feedback` পেজ — রিপোর্ট টেবিল (ব্যবহারকারী, ধরন, লক্ষ্য, বিবরণ, তারিখ, অবস্থা, অ্যাকশন), সার্চ ও ধরন/অবস্থা ফিল্টার, অবস্থা ব্যাজ (pending→amber, reviewing→blue, resolved→emerald, rejected→red), লক্ষ্য অনুযায়ী সরাসরি সম্পাদনা পেজ-এ যাওয়ার লিংক (`/admin/mcq/{id}` · `/admin/topics/{id}` · `/admin/subjects/{id}`), বিস্তারিত মোডাল (বিবরণ, স্ক্রিনশট, অবস্থার টীকা ও status-change বাটন); nav-এর "ধাপ ১৪-এ তৈরি হবে" placeholder-এর জায়গায় আসল পেজ (`step: null`)
   - যাচাই: দুই সাইডের typecheck ক্লিন; endpoint টেস্ট করা (লগইন-বিরহীনে 401, পেজ লোড হচ্ছে)
+- **Reports (রিপোর্ট) অ্যাডমিন পেজ:**
+  - ব্যাকএন্ড: `reports` মডিউল — ডেটা-এগ্রিগেশন মডিউল (নতুন Mongoose মডেল নয়), existing কালেকশন থেকে তথ্য: users (Better Auth), subjects, model_tests, user_exam_attempts, payment_orders, corporate_accounts, premium_status, plans; `GET /api/admin/reports` (filters: `from`, `to`, `subject`, `exam`, `institution`) → `{ summary, subjects[], exams[], payments[], institutions[] }` — summary-তে মোট ব্যবহারকারী, সক্রিয় প্রিমিয়াম, মোট চেষ্টা, আয় (অনলাইন + কর্পোরেট) সহ
+  - ফ্রন্টএন্ড: `/admin/reports` পেজ — স্ট্যাট কার্ড (ব্যবহারকারী, প্রিমিয়াম, আয়, MCQ, পরীক্ষা, চেষ্টা, প্রতিষ্ঠান), ফিল্টার (তারিখ, বিষয়, পরীক্ষা, প্রতিষ্ঠান সার্চ), sortable table (বিষয়/পরীক্ষা/পেমেন্ট/প্রতিষ্ঠান, হেডারে ক্লিক করলে সাজানো), CSV/Excel এক্সপোর্ট ও প্রিন্ট/PDF বাটন (browser print dialog → PDF); nav-এর "ধাপ ১৪-এ তৈরি হবে" placeholder-এর জায়গায় আসল পেজ (`step: null`)
+  - যাচাই: দুই সাইডের typecheck ক্লিন; endpoint টেস্ট করা (লগইন-বিরহীনে 401, পেজ লোড হচ্ছে)
 
 
 ## ২. বাকি থাকা কাজ (Pending/Rest)
-- রোডম্যাপের ৬টি ফেস (Phase 1–6) সব শেষ হয়েছে, সাথে মডেল টেস্ট, বিগত প্রশ্ন, ব্যবহারকারী, কর্পোরেট, প্ল্যান ও সাবস্ক্রিপশন অ্যাডমিন পেজও যুক্ত হয়েছে।
+- রোডম্যাপের ৬টি ফেস (Phase 1–6) সব শেষ হয়েছে, সাথে মডেল টেস্ট, বিগত প্রশ্ন, ব্যবহারকারী, কর্পোরেট, প্ল্যান, সাবস্ক্রিপশন, রিপোর্ট ও মতামত অ্যাডমিন পেজও যুক্ত হয়েছে।
 - বিগত প্রশ্ন পেজের MCQ ডাটা এখন Admin Panel থেকে আসছে; ভবিষ্যতে পিডিএফ/ফাইল থেকে বিগত প্রশ্ন ইমপোর্টের সুবিধা যোগ করা যাবে।
-- ধাপ ১৩ (পেমেন্ট) ও ধাপ ১৪-এর রিপোর্ট ও মতামত পেজ দুটোই সম্পন্ন। ধাপ ১৪-এর বাকি অ্যাডমিন পেজ (যেমন ঘোষণা/নোটিশ) এখনো placeholder — পরে তৈরি হবে।
+- ধাপ ১৩ (পেমেন্ট) ও ধাপ ১৪-এর রিপোর্ট, মতামত পেজ তিনটোই সম্পন্ন। ধাপ ১৪-এর বাকি অ্যাডমিন পেজ (যেমন ঘোষণা/নোটিশ, অডিট লগ, রিকাইকেল বিন, সেটিংস) এখনো placeholder — পরে তৈরি হবে।
 
 ## ৩. পরবর্তী লক্ষ্য (Next Steps)
 **Phase 6 সম্পন্ন** — PWA manifest, service worker ও আইকন যুক্ত, লেআউটে SW রিজিস্ট্রেশন ও `viewport` মেটাডাটা, মোবাইল রেসপন্সিভ ভেরিফাইড (কমিট `2f4459d`)। Next.js security advisoryও ঠিক হয়েছে (কমিট `2de6eef`)। পরবর্তী পদক্ষেপ:
