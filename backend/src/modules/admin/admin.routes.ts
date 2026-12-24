@@ -13,6 +13,7 @@ import { corporateAdminRouter } from "../corporate/corporate.routes.js";
 import { plansAdminRouter } from "../plans/plan.routes.js";
 import { subscriptionAdminRouter } from "../subscriptions/subscription.routes.js";
 import { paymentAdminRouter } from "../payment/payment-admin.routes.js";
+import { feedbackAdminRouter } from "../feedback/feedback.routes.js";
 
 export const adminRouter = Router();
 
@@ -60,3 +61,6 @@ adminRouter.use("/subscriptions", subscriptionAdminRouter);
 
 // পেমেন্ট ওয়াইজম: অর্ডার তালিকা, ফিল্টার, পরিশোধিত করা (/api/admin/payments ...)
 adminRouter.use("/payments", paymentAdminRouter);
+
+// রিপোর্ট ও মতামত: শিক্ষার্থীদের ভুল রিপোর্ট/মতামতের তালিকা ও অবস্থা (/api/admin/feedback ...)
+adminRouter.use("/feedback", feedbackAdminRouter);
