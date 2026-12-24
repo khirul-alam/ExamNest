@@ -52,7 +52,7 @@ export const adminNav: AdminNavGroup[] = [
         href: "/admin/reports",
         label: "রিপোর্ট",
         icon: TrendingUp,
-        step: 14,
+        step: null,
         description: "ব্যবহারকারী, বিষয়, MCQ, পরীক্ষা, আয় ও পেমেন্টের বিস্তারিত রিপোর্ট।",
         features: [
           "তারিখ, বিষয়, প্রতিষ্ঠান ও পরীক্ষা অনুযায়ী ফিল্টার",
