@@ -19,6 +19,7 @@ import { noticesAdminRouter } from "../notices/notices.routes.js";
 import { adminsAdminRouter } from "../admins/admins.routes.js";
 import { auditLogAdminRouter } from "../audit/audit-log.routes.js";
 import { recycleBinAdminRouter } from "../recycle/recycle.routes.js";
+import { settingsAdminRouter } from "../settings/settings.routes.js";
 
 export const adminRouter = Router();
 
@@ -84,3 +85,6 @@ adminRouter.use("/audit-logs", auditLogAdminRouter);
 
 // রিসাইকেল বিন: মুছে ফেলা টপিক ও MCQ-র তালিকা, পুনরুদ্ধার ও স্থায়ী মুছে ফেলা (/api/admin/recycle-bin ...)
 adminRouter.use("/recycle-bin", recycleBinAdminRouter);
+
+// সেটিংস: প্ল্যাটফর্মের সাধারণ তথ্য ও নিয়মের সেটিংস (/api/admin/settings ...)
+adminRouter.use("/settings", settingsAdminRouter);
