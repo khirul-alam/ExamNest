@@ -18,6 +18,13 @@ type PlatformSettings = {
   corporateMinSeats: number;
 };
 
+type Plan = {
+  id: string;
+  label: string;
+  months: number;
+  price: number;
+};
+
 export function SettingsAdmin() {
   const { ready: contentReady } = useAdminContent();
   const { flash, notify } = useFlash();
@@ -36,6 +43,13 @@ export function SettingsAdmin() {
     corporateMinSeats: 20,
   });
 
+  // কর্পোরেট প্রাইসিং ডিফল্টভাবে বন্ধ রাখা যাবে; পরে চাইলে খুলে ফেলা যাবে
+  const [corporatePricingEnabled, setCorporatePricingEnabled] = useState(false);
+
+  const [plans, setPlans] = useState<Plan[]>([]);
+  const [planPrices, setPlanPrices] = useState<Record<string, number>>({});
+  const [planSaving, setPlanSaving] = useState<Record<string, boolean>>({});
+
   useEffect(() => {
     if (!contentReady) return;
     setLoading(true);
@@ -50,13 +64,19 @@ export function SettingsAdmin() {
     });
   }, [contentReady]);
 
-  if (!contentReady || loading) {
-    return (
-      <div className="flex flex-1 justify-center py-24">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
-      </div>
-    );
-  }
+  useEffect(() => {
+    if (!contentReady) return;
+    apiFetch<{ items: Plan[] }>("/api/admin/plans").then((res) => {
+      if (res.ok) {
+        const initial: Record<string, number> = {};
+        res.data.items.forEach((p) => {
+          initial[p.id] = p.price;
+        });
+        setPlans(res.data.items);
+        setPlanPrices(initial);
+      }
+    });
+  }, [contentReady]);
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -74,8 +94,37 @@ export function SettingsAdmin() {
     }
   }
 
+  async function updatePlanPrice(planId: string, e: React.ChangeEvent<HTMLInputElement>) {
+    const value = Number(e.target.value);
+    setPlanPrices((prev) => ({ ...prev, [planId]: value }));
+
+    setPlanSaving((prev) => ({ ...prev, [planId]: true }));
+    try {
+      const res = await apiFetch<Plan>(`/api/admin/plans/${planId}`, {
+        method: "PATCH",
+        body: JSON.stringify({ price: value }),
+      });
+      if (res.ok) {
+        setPlans((prev) => prev.map((p) => (p.id === planId ? { ...p, price: value } : p)));
+      } else {
+        notify(Promise.resolve(res), `প্ল্যান "${planId}" এর দাম আপডেট করতে সমস্যা`);
+        setPlans((prev) => prev.map((p) => (p.id === planId ? { ...p, price: planPrices[planId] ?? p.price } : p)));
+      }
+    } finally {
+      setPlanSaving((prev) => ({ ...prev, [planId]: false }));
+    }
+  }
+
+  if (!contentReady || loading) {
+    return (
+      <div className="flex flex-1 justify-center py-24">
+        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto max-w-5xl">
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold">সেটিংস</h1>
@@ -166,21 +215,87 @@ export function SettingsAdmin() {
                 className={inputClass}
               />
             </div>
-            <div>
-              <label className="mb-1 block text-sm font-medium">কর্পোরেট ন্যূনতম আসন</label>
-              <input
-                type="number"
-                value={form.corporateMinSeats}
-                onChange={(e) => setForm({ ...form, corporateMinSeats: Number(e.target.value) })}
-                required
-                min={1}
-                className={inputClass}
-              />
-            </div>
           </div>
+
+          {/* কর্পোরেট প্রাইসিং ডিফল্টভাবে লুকানো; টগল করে খোলা যায় */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="flex items-center gap-3">
+              <label className="text-sm font-medium">কর্পোরেট প্রাইসিং সক্রিয়</label>
+              <button
+                type="button"
+                onClick={() => setCorporatePricingEnabled(!corporatePricingEnabled)}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 transition-colors focus:outline-none ${
+                  corporatePricingEnabled
+                    ? "bg-primary border-primary"
+                    : "bg-input border-border"
+                }`}
+                aria-pressed={corporatePricingEnabled}
+              >
+                <span
+                  className={`block h-4 w-4 rounded-full bg-background shadow transition-transform transform ${corporatePricingEnabled ? "translate-x-6" : "translate-x-1"}`}
+                />
+              </button>
+            </div>
+            {corporatePricingEnabled ? (
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-sm font-medium">কর্পোরেট ন্যূনতম আসন</label>
+                <input
+                  type="number"
+                  value={form.corporateMinSeats}
+                  onChange={(e) => setForm({ ...form, corporateMinSeats: Number(e.target.value) })}
+                  required
+                  min={1}
+                  className={inputClass}
+                />
+              </div>
+            ) : null}
+          </div>
+
           <p className="text-xs text-muted-foreground mt-2">
             * প্রতিটি পরীক্ষার ফলাফলে সেই সময়ের মান সংরক্ষিত থাকে।
           </p>
+        </div>
+
+        <div className="rounded-xl border border-border bg-card p-6 shadow-sm space-y-4">
+          <h2 className="text-lg font-semibold flex items-center gap-2">
+            প্ল্যানের দাম
+          </h2>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-border">
+                  <th className="pb-3 text-muted-foreground">প্ল্যান</th>
+                  <th className="pb-3 text-muted-foreground text-right">মেয়াদ</th>
+                  <th className="pb-3 text-muted-foreground text-right">দাম (টাকা)</th>
+                  <th className="pb-3 text-muted-foreground">অভ্যন্তরীণ নোট</th>
+                </tr>
+              </thead>
+              <tbody>
+                {plans.map((plan) => (
+                  <tr key={plan.id} className="border-b border-border last:border-0">
+                    <td className="py-3">{plan.label}</td>
+                    <td className="py-3 text-right">{plan.months} মাস</td>
+                    <td className="py-3 text-right">
+                      <input
+                        type="number"
+                        value={planPrices[plan.id] ?? plan.price}
+                        onChange={(e) => updatePlanPrice(plan.id, e)}
+                        disabled={planSaving[plan.id]}
+                        min={0}
+                        className={inputClass}
+                      />
+                    </td>
+                    <td className="py-3 text-muted-foreground text-xs">
+                      দাম বদলালে পুরনো রেকর্ড সেভ হয়
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {plans.length === 0 && (
+            <p className="text-muted-foreground text-sm">প্ল্যান পাওয়া যায়নি।</p>
+          )}
         </div>
 
         <div className="flex justify-end gap-3">
