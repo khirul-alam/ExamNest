@@ -15,6 +15,7 @@ import { subscriptionAdminRouter } from "../subscriptions/subscription.routes.js
 import { paymentAdminRouter } from "../payment/payment-admin.routes.js";
 import { feedbackAdminRouter } from "../feedback/feedback.routes.js";
 import { reportsAdminRouter } from "../reports/reports.routes.js";
+import { noticesAdminRouter } from "../notices/notices.routes.js";
 
 export const adminRouter = Router();
 
@@ -68,3 +69,6 @@ adminRouter.use("/feedback", feedbackAdminRouter);
 
 // রিপোর্ট: সারাংশ, বিষয়/পরীক্ষা/পেমেন্ট/প্রতিষ্ঠানের পরিসংখ্যান (/api/admin/reports ...)
 adminRouter.use("/reports", reportsAdminRouter);
+
+// ঘোষণা: স্ক্রলিং নোটিশ, ব্যানার ও বিজ্ঞাপনের CRUD (/api/admin/notices ...)
+adminRouter.use("/notices", noticesAdminRouter);
