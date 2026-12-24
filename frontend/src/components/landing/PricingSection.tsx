@@ -2,7 +2,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { apiFetch } from "@/lib/api/client";
 import { Building2, CheckCircle2, Crown, Gift } from "lucide-react";
 import { freeFeatures, premiumFeatures } from "@/lib/landing-data";
 import {
@@ -31,11 +32,31 @@ function FeatureList({ items }: { items: readonly string[] }) {
   );
 }
 
-export function PricingSection() {
+export interface PricingSectionProps {
+  showFreePlan?: boolean;
+  showPremiumPlan?: boolean;
+  showCorporatePlan?: boolean;
+}
+
+export function PricingSection(props: PricingSectionProps = {}) {
   const [premiumId, setPremiumId] = useState<string>(premiumPlans[0].id);
   const [months, setMonths] = useState<number>(1);
   // ইনপুটে টাইপ করার সুবিধার জন্য সংখ্যাটি টেক্সট হিসেবে রাখা হয়েছে
   const [studentsInput, setStudentsInput] = useState("100");
+  const [visibility, setVisibility] = useState<PricingSectionProps>({
+    showFreePlan: props.showFreePlan ?? true,
+    showPremiumPlan: props.showPremiumPlan ?? true,
+    showCorporatePlan: props.showCorporatePlan ?? true,
+  });
+
+  useEffect(() => {
+    if (props.showFreePlan !== undefined || props.showPremiumPlan !== undefined || props.showCorporatePlan !== undefined) return;
+    apiFetch<{ showFreePlan: boolean; showPremiumPlan: boolean; showCorporatePlan: boolean }>("/api/public/settings").then((res) => {
+      if (res.ok) {
+        setVisibility({ ...res.data });
+      }
+    });
+  }, []);
 
   // প্রিমিয়াম: নির্বাচিত প্ল্যান, মাসিক গড় ও ১ মাসের দামের তুলনায় সাশ্রয়
   const monthlyPlan = premiumPlans[0];
@@ -68,7 +89,8 @@ export function PricingSection() {
 
       <div className="grid items-stretch gap-6 lg:grid-cols-3">
         {/* ১. ফ্রি প্ল্যান */}
-        <article className="flex flex-col rounded-2xl border border-border bg-card p-6">
+        {!visibility.showFreePlan ? null : (
+          <article key="free-plan" className="flex flex-col rounded-2xl border border-border bg-card p-6">
           <div className="mb-4 flex items-center gap-2">
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <Gift size={18} />
@@ -93,9 +115,11 @@ export function PricingSection() {
             ফ্রি শুরু করুন
           </Link>
         </article>
+        )}
 
         {/* ২. প্রিমিয়াম প্ল্যান */}
-        <article className="flex flex-col rounded-2xl border-2 border-primary bg-card p-6 shadow-lg">
+        {!visibility.showPremiumPlan ? null : (
+          <article key="premium-plan" className="flex flex-col rounded-2xl border-2 border-primary bg-card p-6 shadow-lg">
           <div className="mb-4 flex items-center gap-2">
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/15 text-accent">
               <Crown size={18} />
@@ -136,9 +160,11 @@ export function PricingSection() {
             প্রিমিয়াম নিন
           </Link>
         </article>
+        )}
 
         {/* ৩. কর্পোরেট প্ল্যান */}
-        <article className="flex flex-col rounded-2xl border border-border bg-card p-6">
+        {!visibility.showCorporatePlan ? null : (
+          <article key="corporate-plan" className="flex flex-col rounded-2xl border border-border bg-card p-6">
           <div className="mb-4 flex items-center gap-2">
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-secondary/15 text-secondary dark:text-blue-300">
               <Building2 size={18} />
@@ -253,6 +279,7 @@ export function PricingSection() {
             </Link>
           )}
         </article>
+        )}
       </div>
     </section>
   );

@@ -16,6 +16,9 @@ type PlatformSettings = {
   passingMark: number;
   negativeMarking: number;
   corporateMinSeats: number;
+  showFreePlan: boolean;
+  showPremiumPlan: boolean;
+  showCorporatePlan: boolean;
 };
 
 type Plan = {
@@ -41,10 +44,10 @@ export function SettingsAdmin() {
     passingMark: 40,
     negativeMarking: 0.25,
     corporateMinSeats: 20,
+    showFreePlan: true,
+    showPremiumPlan: true,
+    showCorporatePlan: true,
   });
-
-  // কর্পোরেট প্রাইসিং ডিফল্টভাবে বন্ধ রাখা যাবে; পরে চাইলে খুলে ফেলা যাবে
-  const [corporatePricingEnabled, setCorporatePricingEnabled] = useState(false);
 
   const [plans, setPlans] = useState<Plan[]>([]);
   const [planPrices, setPlanPrices] = useState<Record<string, number>>({});
@@ -178,7 +181,7 @@ export function SettingsAdmin() {
         </div>
 
         <div className="rounded-xl border border-border bg-card p-6 shadow-sm space-y-4">
-          <h2 className="text-lg font-semibold">প্ল্যাটফর্ম নিয়মাবলী</h2>
+          <h2 className="text-lg font-semibold">প্ল্যাটফর্ম নিয়মাবলী ও প্ল্যান দৃশ্যমানতা</h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-sm font-medium">ফ্রি ট্রায়াল দিন সংখ্যা</label>
@@ -215,40 +218,50 @@ export function SettingsAdmin() {
                 className={inputClass}
               />
             </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium">কর্পোরেট ন্যূনতম আসন</label>
+              <input
+                type="number"
+                value={form.corporateMinSeats}
+                onChange={(e) => setForm({ ...form, corporateMinSeats: Number(e.target.value) })}
+                required
+                min={1}
+                className={inputClass}
+              />
+            </div>
           </div>
 
-          {/* কর্পোরেট প্রাইসিং ডিফল্টভাবে লুকানো; টগল করে খোলা যায় */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="flex items-center gap-3">
-              <label className="text-sm font-medium">কর্পোরেট প্রাইসিং সক্রিয়</label>
-              <button
-                type="button"
-                onClick={() => setCorporatePricingEnabled(!corporatePricingEnabled)}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 transition-colors focus:outline-none ${
-                  corporatePricingEnabled
-                    ? "bg-primary border-primary"
-                    : "bg-input border-border"
-                }`}
-                aria-pressed={corporatePricingEnabled}
-              >
-                <span
-                  className={`block h-4 w-4 rounded-full bg-background shadow transition-transform transform ${corporatePricingEnabled ? "translate-x-6" : "translate-x-1"}`}
-                />
-              </button>
-            </div>
-            {corporatePricingEnabled ? (
-              <div className="sm:col-span-2">
-                <label className="mb-1 block text-sm font-medium">কর্পোরেট ন্যূনতম আসন</label>
+          <div className="pt-2 border-t border-border mt-4">
+            <h3 className="text-sm font-semibold mb-3">পাবলিক প্রাইসিং পেজে প্ল্যান প্রদর্শন টগল</h3>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="flex items-center justify-between rounded-lg border border-border p-3">
+                <span className="text-sm font-medium">ফ্রি প্ল্যান দেখাও</span>
                 <input
-                  type="number"
-                  value={form.corporateMinSeats}
-                  onChange={(e) => setForm({ ...form, corporateMinSeats: Number(e.target.value) })}
-                  required
-                  min={1}
-                  className={inputClass}
+                  type="checkbox"
+                  checked={form.showFreePlan}
+                  onChange={(e) => setForm({ ...form, showFreePlan: e.target.checked })}
+                  className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
                 />
               </div>
-            ) : null}
+              <div className="flex items-center justify-between rounded-lg border border-border p-3">
+                <span className="text-sm font-medium">প্রিমিয়াম প্ল্যান দেখাও</span>
+                <input
+                  type="checkbox"
+                  checked={form.showPremiumPlan}
+                  onChange={(e) => setForm({ ...form, showPremiumPlan: e.target.checked })}
+                  className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
+                />
+              </div>
+              <div className="flex items-center justify-between rounded-lg border border-border p-3">
+                <span className="text-sm font-medium">কর্পোরেট প্ল্যান দেখাও</span>
+                <input
+                  type="checkbox"
+                  checked={form.showCorporatePlan}
+                  onChange={(e) => setForm({ ...form, showCorporatePlan: e.target.checked })}
+                  className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
+                />
+              </div>
+            </div>
           </div>
 
           <p className="text-xs text-muted-foreground mt-2">

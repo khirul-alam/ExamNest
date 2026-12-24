@@ -11,6 +11,16 @@ function ctxOf(req: Request): Ctx {
 
 export const settingsAdminRouter = Router();
 
+// পাবলিক সেটিংস — শুধুমাত্র প্ল্যান দৃশ্যমানতা ফ্ল্যাগ পাবলিক পেজের জন্য
+settingsAdminRouter.get("/public", async (_req, res) => {
+  const settings = await settingsService.getPlatformSettings();
+  res.json({
+    showFreePlan: settings.showFreePlan,
+    showPremiumPlan: settings.showPremiumPlan,
+    showCorporatePlan: settings.showCorporatePlan,
+  });
+});
+
 settingsAdminRouter.get("/", async (req, res) => {
   const settings = await settingsService.getPlatformSettings();
   res.json(settings);

@@ -12,6 +12,9 @@ const DEFAULT_SETTINGS = {
   passingMark: 40,
   negativeMarking: 0.25,
   corporateMinSeats: 20,
+  showFreePlan: true,
+  showPremiumPlan: true,
+  showCorporatePlan: true,
 };
 
 export async function getPlatformSettings(): Promise<IPlatformSettings> {
@@ -30,6 +33,9 @@ export type SettingsPatch = Partial<{
   passingMark: number;
   negativeMarking: number;
   corporateMinSeats: number;
+  showFreePlan: boolean;
+  showPremiumPlan: boolean;
+  showCorporatePlan: boolean;
 }>;
 
 export async function updatePlatformSettings(ctx: Ctx, patch: SettingsPatch) {
@@ -47,6 +53,9 @@ export async function updatePlatformSettings(ctx: Ctx, patch: SettingsPatch) {
   if (patch.passingMark !== undefined) settings.passingMark = Number(patch.passingMark);
   if (patch.negativeMarking !== undefined) settings.negativeMarking = Number(patch.negativeMarking);
   if (patch.corporateMinSeats !== undefined) settings.corporateMinSeats = Number(patch.corporateMinSeats);
+  if (patch.showFreePlan !== undefined) settings.showFreePlan = Boolean(patch.showFreePlan);
+  if (patch.showPremiumPlan !== undefined) settings.showPremiumPlan = Boolean(patch.showPremiumPlan);
+  if (patch.showCorporatePlan !== undefined) settings.showCorporatePlan = Boolean(patch.showCorporatePlan);
 
   await settings.save();
 

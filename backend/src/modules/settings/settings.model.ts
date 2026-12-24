@@ -8,6 +8,9 @@ export interface IPlatformSettings extends Document {
   passingMark: number;
   negativeMarking: number;
   corporateMinSeats: number;
+  showFreePlan: boolean;
+  showPremiumPlan: boolean;
+  showCorporatePlan: boolean;
 }
 
 const platformSettingsSchema = new Schema<IPlatformSettings>({
@@ -18,6 +21,9 @@ const platformSettingsSchema = new Schema<IPlatformSettings>({
   passingMark: { type: Number, required: true, default: 40 },
   negativeMarking: { type: Number, required: true, default: 0.25 },
   corporateMinSeats: { type: Number, required: true, default: 20 },
+  showFreePlan: { type: Boolean, required: true, default: true },
+  showPremiumPlan: { type: Boolean, required: true, default: true },
+  showCorporatePlan: { type: Boolean, required: true, default: true },
 });
 
 export const PlatformSettings = model<IPlatformSettings>("PlatformSettings", platformSettingsSchema);
