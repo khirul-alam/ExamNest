@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { ChapterList } from "@/components/subjects/ChapterList";
+import { SubjectAvailabilityGate } from "@/components/subjects/SubjectAvailabilityGate";
 import { allSubjects, getSubject } from "@/lib/subjects-data";
 
 type Props = { params: Promise<{ subject: string }> };
@@ -37,13 +38,16 @@ export default async function SubjectPage({ params }: Props) {
         <h1 className="font-display text-xl font-bold">{subject.name}</h1>
       </div>
 
-      {subject.chapters.length > 0 ? (
-        <ChapterList subject={subject} />
-      ) : (
-        <div className="rounded-xl border border-dashed border-border bg-card p-10 text-center text-sm text-muted-foreground">
-          এই বিষয়ের অধ্যায় ও টপিক শীঘ্রই যুক্ত করা হবে।
-        </div>
-      )}
+      {/* এডমিন প্যানেল থেকে বিষয়টি নিষ্ক্রিয় করলেই অধ্যায় লুকিয়ে যায় */}
+      <SubjectAvailabilityGate slug={subject.slug}>
+        {subject.chapters.length > 0 ? (
+          <ChapterList subject={subject} />
+        ) : (
+          <div className="rounded-xl border border-dashed border-border bg-card p-10 text-center text-sm text-muted-foreground">
+            এই বিষয়ের অধ্যায় ও টপিক শীঘ্রই যুক্ত করা হবে।
+          </div>
+        )}
+      </SubjectAvailabilityGate>
     </div>
   );
 }

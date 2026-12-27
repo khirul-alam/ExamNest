@@ -1,11 +1,21 @@
 // frontend/src/components/landing/SubjectsSection.tsx
+"use client";
+
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { toBanglaNumber } from "@/lib/pricing";
 import { getSubjectStats } from "@/lib/subject-stats";
 import { allSubjects } from "@/lib/subjects-data";
+import { useActiveSubjects } from "@/hooks/use-active-subjects";
 
 export function SubjectsSection() {
+  const { activeSlugs } = useActiveSubjects();
+
+  // এডমিন প্যানেল থেকে বন্ধ করা বিষয়টি কার্ড থেকে বাদ যায়
+  const visibleSubjects = activeSlugs
+    ? allSubjects.filter((subject) => activeSlugs.includes(subject.slug))
+    : allSubjects;
+
   return (
     <section className="border-y border-border bg-muted/50 py-16">
       <div className="mx-auto max-w-7xl px-4">
@@ -27,7 +37,7 @@ export function SubjectsSection() {
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-          {allSubjects.map((subject) => {
+          {visibleSubjects.map((subject) => {
             const stats = getSubjectStats(subject);
             const hasContent = stats.topics > 0;
 
@@ -64,7 +74,7 @@ export function SubjectsSection() {
                     {items.map((item) => (
                       <div
                         key={item.label}
-                        className="flex flex-col-reverse rounded-lg bg-muted px-1 py-2 text-center"
+                        className="flex flex-col-reverse rounded-lg bg-muted px-2 py-2 text-center"
                       >
                         <dt className="text-xs text-muted-foreground">
                           {item.label}

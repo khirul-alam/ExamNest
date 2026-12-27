@@ -22,6 +22,18 @@ export async function listSubjects() {
   return Subject.find().sort({ order: 1 }).lean();
 }
 
+// পাবলিক পেজের জন্য: শুধু সক্রিয় বিষয়
+// ($ne: false — পুরোনো ডকুমেন্টে active ফিল্ড না থাকলেও সক্রিয় গণ্য হবে)
+export async function listActiveSubjects() {
+  return Subject.find({ active: { $ne: false } }).sort({ order: 1 }).lean();
+}
+
+// সক্রিয় বিষয়ের স্লাগের তালিকা (পাবলিক কনটেন্ট ফিল্টারের জন্য)
+export async function listActiveSubjectSlugs() {
+  const subjects = await Subject.find({ active: { $ne: false } }, { slug: true }).lean();
+  return subjects.map((s) => s.slug);
+}
+
 export async function createSubject(ctx: Ctx, input: { name: string; nameEn: string; slug: string }) {
   const name = input.name.trim();
   const nameEn = input.nameEn.trim();

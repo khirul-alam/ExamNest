@@ -15,6 +15,7 @@ import {
 } from "@/lib/subject-progress";
 import { getSubjectStats } from "@/lib/subject-stats";
 import { allSubjects, type Subject } from "@/lib/subjects-data";
+import { useActiveSubjects } from "@/hooks/use-active-subjects";
 
 type ContentFilter = "all" | "available" | "coming" | "model-test";
 type ProgressFilter = "all" | ProgressStatus;
@@ -68,11 +69,18 @@ const chipClass = (active: boolean) =>
 export function SubjectsExplorer() {
   const { isLoggedIn, isReady } = useAuthPreview();
   const studyProgress = useStudyProgress();
+  const { activeSlugs } = useActiveSubjects();
 
   const [search, setSearch] = useState("");
   const [content, setContent] = useState<ContentFilter>("all");
   const [progressFilter, setProgressFilter] = useState<ProgressFilter>("all");
   const [sort, setSort] = useState<SortKey>("default");
+
+  // এডমিন প্যানেল থেকে বন্ধ করা বিষয়টি তালিকা থেকে বাদ যায়;
+  // API না পেলে (activeSlugs null) সব স্ট্যাটিক বিষয় দেখাবে
+  const visibleInfos = activeSlugs
+    ? subjectInfos.filter((info) => activeSlugs.includes(info.subject.slug))
+    : subjectInfos;
 
   // লগইন না থাকলে Progress-সংক্রান্ত অপশন কাজ করবে না
   const showProgress = isReady && isLoggedIn;
@@ -82,7 +90,7 @@ export function SubjectsExplorer() {
   const term = search.trim().toLowerCase();
 
   // প্রতিটি বিষয়ের সাথে অগ্রগতি ও সার্চের মিল যুক্ত করা
-  const allRows: Row[] = subjectInfos.map((info) => ({
+  const allRows: Row[] = visibleInfos.map((info) => ({
     ...info,
     progress: showProgress ? getSubjectProgress(info.subject, studyProgress.isCompleted) : null,
     hits: term ? getSearchMatch(info.subject, term).hits : [],
@@ -131,21 +139,21 @@ export function SubjectsExplorer() {
   };
 
   const contentOptions: { id: ContentFilter; label: string; count: number }[] = [
-    { id: "all", label: "সব বিষয়", count: subjectInfos.length },
+    { id: "all", label: "সব বিষয়", count: visibleInfos.length },
     {
       id: "available",
       label: "কনটেন্ট আছে",
-      count: subjectInfos.filter((i) => i.stats.topics > 0).length,
+      count: visibleInfos.filter((i) => i.stats.topics > 0).length,
     },
     {
       id: "coming",
       label: "শীঘ্রই আসছে",
-      count: subjectInfos.filter((i) => i.stats.topics === 0).length,
+      count: visibleInfos.filter((i) => i.stats.topics === 0).length,
     },
     {
       id: "model-test",
       label: "মডেল টেস্ট আছে",
-      count: subjectInfos.filter((i) => i.modelTest.available).length,
+      count: visibleInfos.filter((i) => i.modelTest.available).length,
     },
   ];
 

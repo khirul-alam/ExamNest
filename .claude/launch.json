@@ -16,6 +16,10 @@
       "port": 5000,
       "cwd": "C:\\Projects\\ExamNest\\backend",
       "url": "http://localhost:5000"
+    },
+    {
+      "name": "frontend-attach",
+      "url": "http://localhost:3000"
     }
   ]
 }

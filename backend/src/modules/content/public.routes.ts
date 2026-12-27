@@ -7,15 +7,24 @@ import * as mcqs from "./mcq.service.js";
 
 export const publicContentRouter = Router();
 
-// পাবলিকলি সব সাবজেক্ট দেখা যাবে
+// পাবলিকলি শুধু সক্রিয় সাবজেক্ট দেখা যাবে
 publicContentRouter.get("/subjects", async (_req, res) => {
-  res.json({ subjects: await subjects.listSubjects() });
+  res.json({ subjects: await subjects.listActiveSubjects() });
 });
 
-// পাবলিকলি সব চ্যাপ্টার দেখা যাবে
+// পাবলিকলি সক্রিয় সাবজেক্টের চ্যাপ্টার দেখা যাবে
 publicContentRouter.get("/chapters", async (req, res) => {
   const subjectSlug = typeof req.query.subjectSlug === "string" ? req.query.subjectSlug : undefined;
-  res.json({ chapters: await chapters.listChapters(subjectSlug) });
+  const activeSlugs = await subjects.listActiveSubjectSlugs();
+
+  if (subjectSlug && !activeSlugs.includes(subjectSlug)) {
+    res.status(404).json({ error: { code: "NOT_FOUND", message: "চ্যাপ্টার পাওয়া যায়নি" } });
+    return;
+  }
+
+  const found = await chapters.listChapters(subjectSlug);
+  const active = new Set(activeSlugs);
+  res.json({ chapters: found.filter((c) => active.has(c.subjectSlug)) });
 });
 
 // পাবলিকলি টপিক ডিটেইল দেখা যাবে
