@@ -13,6 +13,7 @@ import { requireAdmin } from "./middleware/require-role.js";
 import { adminRouter } from "./modules/admin/admin.routes.js";
 import { publicContentRouter } from "./modules/content/public.routes.js";
 import { settingsAdminRouter } from "./modules/settings/settings.routes.js";
+import { plansPublicRouter } from "./modules/plans/plan.routes.js";
 import { revisionRouter } from "./modules/revision/revision.routes.js";
 import { attemptRouter } from "./modules/attempt/attempt.routes.js";
 import { jobPublicRouter } from "./modules/jobs/job.routes.js";
@@ -79,6 +80,9 @@ export function createApp() {
 
   // পাবলিক সেটিংস (শুধুমাত্র প্ল্যান দৃশ্যমানতা ফ্ল্যাগ)
   app.use("/api/public/settings", settingsAdminRouter);
+
+  // পাবলিক প্ল্যান দাম (live প্রাইসিং)
+  app.use("/api/public/plans", plansPublicRouter);
 
   // চাকরির বিজ্ঞপ্তি (পাবলিক)
   app.use("/api", jobPublicRouter);

@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import { getNativeDb } from "../../db/connect.js";
 import { Errors } from "../../lib/errors.js";
 import { activatePremium } from "../premium/premium.service.js";
+import { Plan } from "../plans/plan.model.js";
 import { PaymentOrder, type PaymentOrderDoc } from "./payment.model.js";
 
 // Better Auth-এর নেটিভ user কালেকশন থেকে নাম/ইমেইল (payment_orders-এ userId = user._id)
@@ -31,12 +32,20 @@ async function userInfos(userIds: string[]): Promise<Map<string, { name: string 
   return map;
 }
 
+// ফলব্যাক দাম (ডাটাবেজে প্ল্যান না পেলে এই মান ব্যবহার হয়)
 export const PLAN_PRICES: Record<string, number> = {
   "1m": 299,
   "3m": 499,
   "6m": 999,
   "12m": 1999,
 };
+
+// DB থেকে live দাম নেওয়া; সেখানে না থাকলে ফলব্যাকের দাম
+async function resolvePlanPrice(planId: string): Promise<number> {
+  const plan = await Plan.findOne({ id: planId, deletedAt: { $exists: false } }).lean();
+  if (plan?.price != null) return plan.price;
+  return PLAN_PRICES[planId];
+}
 
 export type PaymentOrderView = {
   providerOrderId: string;
@@ -52,7 +61,7 @@ export type PaymentOrderView = {
 
 // নতুন অর্ডার তৈরি: providerOrderId জেনারেট করে DB-তে pending হিসেবে জমা
 export async function createOrder(userId: string, planId: string): Promise<PaymentOrderView> {
-  const price = PLAN_PRICES[planId];
+  const price = await resolvePlanPrice(planId);
   if (!price) throw Errors.badRequest(`অজানা প্ল্যান: ${planId}`);
 
   const order = await PaymentOrder.create({

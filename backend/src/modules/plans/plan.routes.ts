@@ -71,3 +71,14 @@ plansAdminRouter.get("/:id/price-history", async (req, res) => {
     items: [...item.priceHistory].reverse(),
   });
 });
+
+// ---- পাবলিক রোটার (mounted at /api/public/plans, auth লাগে না) ----
+// ইউজার সাইডের প্রাইসিং পেজের জন্য সক্রিয় প্ল্যানের live দাম
+export const plansPublicRouter = Router();
+
+plansPublicRouter.get("/", async (_req, res) => {
+  const items = await plans.listPlans();
+  res.json({
+    items: items.map((p) => ({ id: p.id, label: p.label, months: p.months, price: p.price })),
+  });
+});
