@@ -82,9 +82,6 @@ export function PricingSection(props: PricingSectionProps = {}) {
   const isBelowMin = students < CORPORATE_MIN_STUDENTS;
   const bill = calcCorporateBreakdown(students, months);
 
-  // প্রিমিয়াম: ১ মাসের প্ল্যানকে baseline হিসেবে নিয়ে প্রতি-বক্সের সাশ্রয় বের করা
-  const basePlan = plans.find((p) => p.months === 1) ?? plans[0];
-
   const chipClass = (active: boolean) =>
     `rounded-lg border py-2 text-sm transition-colors ${
       active
@@ -266,8 +263,6 @@ export function PricingSection(props: PricingSectionProps = {}) {
 
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {plans.map((plan) => {
-              const perMonth = Math.round(plan.price / plan.months);
-              const savings = basePlan ? basePlan.price * plan.months - plan.price : 0;
               return (
                 <article
                   key={plan.id}
@@ -275,15 +270,9 @@ export function PricingSection(props: PricingSectionProps = {}) {
                 >
                   <h4 className="mb-3 font-display text-base font-bold">{plan.label}</h4>
 
-                  <div className="mb-1 font-display text-2xl font-bold text-primary">
+                  <div className="mb-4 font-display text-2xl font-bold text-primary">
                     {formatTaka(plan.price)}
                   </div>
-                  <p className="mb-1 min-h-5 text-xs text-muted-foreground">
-                    {plan.months > 1 && `প্রতি মাসে প্রায় ${formatTaka(perMonth)}`}
-                  </p>
-                  <p className="mb-4 min-h-5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                    {savings > 0 && `১ মাসের দামের তুলনায় সাশ্রয় ${formatTaka(savings)}`}
-                  </p>
 
                   <FeatureList items={premiumFeatures} />
 
