@@ -91,6 +91,18 @@ function buildAuth() {
       cookieCache: { enabled: false }, // ভূমিকা বদলালে যেন সঙ্গে সঙ্গে কার্যকর হয়
     },
 
+    // Google দিয়ে লগইন — CLIENT_ID/SECRET .env-এ থাকলেই চালু
+    ...(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
+      ? {
+          socialProviders: {
+            google: {
+              clientId: env.GOOGLE_CLIENT_ID,
+              clientSecret: env.GOOGLE_CLIENT_SECRET,
+            },
+          },
+        }
+      : {}),
+
     // Better Auth-এর নিজস্ব রেট লিমিট (সাইন-ইন ইত্যাদিতে কড়া)
     rateLimit: {
       enabled: true,

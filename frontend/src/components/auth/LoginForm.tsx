@@ -10,9 +10,21 @@ import { SubmitButton } from "./SubmitButton";
 import { useSimpleForm } from "@/lib/useSimpleForm";
 import { loginSchema, otpSchema, phoneLoginSchema } from "@/lib/validation";
 import { useAuthPreview } from "@/components/providers/AuthPreviewProvider";
-import { signInEmail } from "@/lib/auth";
+import { signInEmail, signInGoogle } from "@/lib/auth";
 
 type Method = "email" | "phone";
+
+// Google-এর চেনা মাল্টি-কালার লোগো (inline SVG)
+function GoogleIcon() {
+  return (
+    <svg className="h-4 w-4" viewBox="0 0 48 48" aria-hidden="true">
+      <path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3c-.6 3.2-2.8 5.4-6 5.4a7 7 0 1 1 4-12.8V12h-4a12 12 0 1 0 0 24c7 0 12-5 12-12V24h6c.2-.9.3-1.8.4-2.7-1 .4-1.8.7-2.8.8Z" />
+      <path fill="#FF3D00" d="M24 44c5 0 9.4-1.8 12.6-5l-9-7a9.9 9.9 0 0 1-3.6 3.9V35h-8v4h.3c2.6 2 6 3.5 9.7 3.5Z" />
+      <path fill="#4CAF50" d="M43.6 20.1H42V20H24v8h11.3a7 7 0 0 1-1.9 4.6l8.2 6.4C42.4 35.3 44 30.7 44 24c-.3-.9-.5-1.9-.8-2.8Z" />
+      <path fill="#1976D2" d="M24 44c-3.7 0-7-1.2-9.7-3.5L5.3 47A24 24 0 0 1 4 24v-4h8v4h.3a9.9 9.9 0 0 1 7.4 9.6Z" />
+    </svg>
+  );
+}
 
 export function LoginForm() {
   const router = useRouter();
@@ -194,17 +206,25 @@ export function LoginForm() {
         </form>
       )}
 
-      {/* Google লগইন ভবিষ্যতের জন্য */}
+      {/* Google দিয়ে লগইন */}
       <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
         <div className="h-px flex-1 bg-border" /> অথবা{" "}
         <div className="h-px flex-1 bg-border" />
       </div>
       <button
         type="button"
-        disabled
-        className="w-full cursor-not-allowed rounded-lg border border-border py-2.5 text-sm text-muted-foreground"
+        onClick={async () => {
+          setServerError("");
+          const result = await signInGoogle(
+            window.location.origin + "/dashboard",
+            window.location.origin + "/login"
+          );
+          if (!result.ok) setServerError(result.error ?? "Google লগইন ব্যর্থ হয়েছে");
+        }}
+        className="flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-card py-2.5 text-sm font-medium transition-colors hover:bg-muted"
       >
-        Google দিয়ে লগইন (শীঘ্রই আসছে)
+        <GoogleIcon />
+        Google দিয়ে লগইন
       </button>
 
       <p className="mt-6 text-center text-sm text-muted-foreground">

@@ -53,6 +53,40 @@ export async function signUpEmail(name: string, email: string, password: string)
   }
 }
 
+// Google দিয়ে লগইন: backend থেকে OAuth authorize URL আনা, তারপর সেখানে নেভিগেট করা
+// callback-এ ফিরে আসলে backend সেশন কুকি বসায় এবং আবার ফ্রন্টএন্ডে (callbackURL) ফেরত পাঠায়
+export async function signInGoogle(callbackURL?: string, errorURL?: string): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const base = window.location.origin;
+    const cb = callbackURL ?? `${base}/dashboard`;
+    const er = errorURL ?? `${base}/login`;
+    const res = await fetch(`${API_URL}/auth/sign-in/social`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        provider: "google",
+        callbackURL: cb,
+        errorURL: er,
+        disableRedirect: false,
+      }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      const msg = data?.error?.message ?? data?.message ?? "Google লগইন চালু করা নেই";
+      return { ok: false, error: msg };
+    }
+    const data = await res.json();
+    const url: string | undefined = data?.url;
+    if (!url) return { ok: false, error: "Google লগইন চালু করা নেই" };
+    // আসল OAuth redirect — browser সরাসরি Google-এ যায়
+    window.location.assign(url);
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "সার্ভারের সাথে যোগাযোগ করা যায়নি" };
+  }
+}
+
 export async function signOut(): Promise<void> {
   try {
     await fetch(`${API_URL}/auth/sign-out`, {
