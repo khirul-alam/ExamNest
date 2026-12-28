@@ -86,7 +86,7 @@ export function SettingsAdmin() {
     setSaving(true);
     const res = await apiFetch<PlatformSettings>("/api/admin/settings", {
       method: "PUT",
-      body: JSON.stringify(form),
+      body: form,
     });
     setSaving(false);
     if (res.ok) {
@@ -105,7 +105,7 @@ export function SettingsAdmin() {
     try {
       const res = await apiFetch<Plan>(`/api/admin/plans/${planId}`, {
         method: "PATCH",
-        body: JSON.stringify({ price: value }),
+        body: { price: value },
       });
       if (res.ok) {
         setPlans((prev) => prev.map((p) => (p.id === planId ? { ...p, price: value } : p)));

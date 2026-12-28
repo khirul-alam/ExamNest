@@ -128,10 +128,10 @@ export function ReportsFeedbackAdmin() {
       `/api/admin/feedback/${encodeURIComponent(detail.id)}/status`,
       {
         method: "POST",
-        body: JSON.stringify({
+        body: {
           status,
           ...(note.trim() ? { statusNote: note.trim() } : {}),
-        }),
+        },
       },
     );
     setSaving(false);
