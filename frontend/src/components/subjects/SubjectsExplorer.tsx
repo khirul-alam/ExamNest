@@ -2,10 +2,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, FileText, Lock, RotateCcw, Search } from "lucide-react";
 import { useAuthPreview } from "@/components/providers/AuthPreviewProvider";
 import { useStudyProgress } from "@/components/providers/StudyProgressPreviewProvider";
+import { getApiSubjectCards, type ApiSubjectCard } from "@/lib/api/public-content";
 import { toBanglaNumber } from "@/lib/pricing";
 import { getSubjectModelTest } from "@/lib/subject-model-test";
 import {
@@ -21,14 +22,32 @@ type ContentFilter = "all" | "available" | "coming" | "model-test";
 type ProgressFilter = "all" | ProgressStatus;
 type SortKey = "default" | "name" | "mcq" | "topics" | "progress";
 
-// ডাটা থেকে একবারই হিসাব করা তথ্য (ব্যবহারকারীর অবস্থার ওপর নির্ভর করে না)
-const subjectInfos = allSubjects.map((subject) => ({
-  subject,
-  stats: getSubjectStats(subject),
-  modelTest: getSubjectModelTest(subject.slug),
-}));
+// লাইভ বিষয়-কার্ড (API) → frontend-এর Subject shape-এ রূপান্তর
+function cardsToSubjects(cards: ApiSubjectCard[]): Subject[] {
+  return cards.map((card) => ({
+    slug: card.slug,
+    name: card.name,
+    icon: card.icon,
+    color: card.color,
+    chapters: card.chapters.map((chapter) => ({
+      slug: chapter.slug,
+      name: chapter.name,
+      topics: chapter.topics.map((topic) => ({
+        slug: topic.slug,
+        name: topic.name,
+        questionCount: topic.questionCount,
+      })),
+    })),
+  }));
+}
 
-type Row = (typeof subjectInfos)[number] & {
+type SubjectInfo = {
+  subject: Subject;
+  stats: ReturnType<typeof getSubjectStats>;
+  modelTest: ReturnType<typeof getSubjectModelTest>;
+};
+
+type Row = SubjectInfo & {
   progress: SubjectProgress | null;
   hits: string[]; // সার্চে যেসব অধ্যায়/টপিকের নাম মিলেছে
 };
@@ -70,6 +89,25 @@ export function SubjectsExplorer() {
   const { isLoggedIn, isReady } = useAuthPreview();
   const studyProgress = useStudyProgress();
   const { activeSlugs } = useActiveSubjects();
+
+  // লাইভ বিষয়-তালিকা: API-তে ব্যর্থ হলে স্ট্যাটিক ডেমো ডাটায় ফিরে যাওয়া হয়
+  const [liveSubjects, setLiveSubjects] = useState<Subject[] | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getApiSubjectCards().then((result) => {
+      if (!cancelled && result.ok) setLiveSubjects(cardsToSubjects(result.data.cards));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const subjectInfos = (liveSubjects ?? allSubjects).map((subject) => ({
+    subject,
+    stats: getSubjectStats(subject),
+    modelTest: getSubjectModelTest(subject.slug),
+  }));
 
   const [search, setSearch] = useState("");
   const [content, setContent] = useState<ContentFilter>("all");

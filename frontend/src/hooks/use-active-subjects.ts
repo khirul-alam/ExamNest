@@ -3,14 +3,14 @@
 // সক্রিয় বিষয়ের স্লাগ আনা হয়। API না পেলে (নির্ভরযোগ্যতা/অফলাইন) সব
 // স্ট্যাটিক বিষয় সক্রিয় ধরা হবে — অ্যাপটি ভেঙে যাবে না।
 import { useEffect, useState } from "react";
-import { getSubjects } from "@/lib/api/public-content";
+import { getApiSubjects } from "@/lib/api/public-content";
 
 export function useActiveSubjects() {
   const [activeSlugs, setActiveSlugs] = useState<string[] | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    getSubjects().then((res) => {
+    getApiSubjects().then((res) => {
       if (!cancelled && res.ok) setActiveSlugs(res.data.subjects.map((s) => s.slug));
     });
     return () => {

@@ -4,7 +4,11 @@ import { toBanglaNumber } from "../../lib/bangla.js";
 import { Errors } from "../../lib/errors.js";
 import { computeMove, type Ctx } from "./content.ctx.js";
 import { HEX_RE, LIMITS, SLUG_MESSAGE_SUBJECT, SLUG_RE } from "./content.limits.js";
+import { Chapter } from "./chapter.model.js";
+import { ChapterTopic } from "./chapter-topic.model.js";
+import { Mcq } from "./mcq.model.js";
 import { Subject } from "./subject.model.js";
+import { Topic } from "./topic.model.js";
 
 export type SubjectPatch = Partial<{
   name: string;
@@ -32,6 +36,86 @@ export async function listActiveSubjects() {
 export async function listActiveSubjectSlugs() {
   const subjects = await Subject.find({ active: { $ne: false } }, { slug: true }).lean();
   return subjects.map((s) => s.slug);
+}
+
+// ---- পাবলিক বিষয়-তালিকা (কার্ড): সক্রিয় বিষয় + অধ্যায়/টপিক কাঠামো + MCQ সংখ্যা ----
+
+export type ActiveSubjectCard = {
+  slug: string;
+  name: string;
+  nameEn: string;
+  icon: string;
+  color: string;
+  description: string;
+  access: string;
+  active: boolean;
+  order: number;
+  mcqCount: number;
+  chapters: {
+    slug: string;
+    name: string;
+    order: number;
+    topics: { slug: string; name: string; order: number; questionCount: number }[];
+  }[];
+};
+
+export async function listActiveSubjectCards(): Promise<ActiveSubjectCard[]> {
+  const activeSubjects = await listActiveSubjects();
+  if (activeSubjects.length === 0) return [];
+
+  const subjectSlugs = activeSubjects.map((s) => s.slug);
+  const chapters = await Chapter.find({ subjectSlug: { $in: subjectSlugs } }).sort({ order: 1 }).lean();
+  const chapterSlugs = chapters.map((c) => c.slug);
+  const placements = await ChapterTopic.find({ chapterSlug: { $in: chapterSlugs }, visible: true })
+    .sort({ order: 1 })
+    .lean();
+  const topicSlugs = [...new Set(placements.map((p) => p.topicSlug))];
+
+  const [topics, mcqCounts, mcqTopicCounts] = await Promise.all([
+    Topic.find({ slug: { $in: topicSlugs }, deletedAt: { $exists: false } }).lean(),
+    Mcq.aggregate<{ _id: string; n: number }>([
+      { $match: { deletedAt: { $exists: false }, primarySubjectSlug: { $in: subjectSlugs } } },
+      { $group: { _id: "$primarySubjectSlug", n: { $sum: 1 } } },
+    ]),
+    Mcq.aggregate<{ _id: string; n: number }>([
+      { $match: { deletedAt: { $exists: false }, topicSlugs: { $in: topicSlugs } } },
+      { $unwind: "$topicSlugs" },
+      { $match: { topicSlugs: { $in: topicSlugs } } },
+      { $group: { _id: "$topicSlugs", n: { $sum: 1 } } },
+    ]),
+  ]);
+
+  const topicNames = new Map(topics.map((t) => [t.slug, t.name]));
+  const mcqCountsBySubject = new Map(mcqCounts.map((r) => [r._id, r.n]));
+  const mcqCountsByTopic = new Map(mcqTopicCounts.map((r) => [r._id, r.n]));
+
+  return activeSubjects.map((s) => ({
+    slug: s.slug,
+    name: s.name,
+    nameEn: s.nameEn,
+    icon: s.icon,
+    color: s.color,
+    description: s.description,
+    access: s.access,
+    active: s.active,
+    order: s.order,
+    mcqCount: mcqCountsBySubject.get(s.slug) ?? 0,
+    chapters: chapters
+      .filter((c) => c.subjectSlug === s.slug)
+      .map((c) => ({
+        slug: c.slug,
+        name: c.name,
+        order: c.order,
+        topics: placements
+          .filter((p) => p.chapterSlug === c.slug)
+          .map((p) => ({
+            slug: p.topicSlug,
+            name: topicNames.get(p.topicSlug) ?? p.topicSlug,
+            order: p.order,
+            questionCount: mcqCountsByTopic.get(p.topicSlug) ?? 0,
+          })),
+      })),
+  }));
 }
 
 export async function createSubject(ctx: Ctx, input: { name: string; nameEn: string; slug: string }) {
