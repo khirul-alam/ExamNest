@@ -36,7 +36,11 @@ export function createApp() {
   app.disable("x-powered-by");
 
   app.use(helmet());
-  app.use(cors({ origin: env.CLIENT_URL, credentials: true }));
+  // ডেভে: ব্রাউজার localhost:3000-ও 127.0.0.1:3000-এ দুটোই চলে — দুটো origin-ই গ্রহণযোগ্য
+  const corsOrigins = isProduction
+    ? env.CLIENT_URL
+    : [env.CLIENT_URL, "http://127.0.0.1:3000"];
+  app.use(cors({ origin: corsOrigins, credentials: true }));
 
   // সাধারণ রেট লিমিট (Better Auth-এর কড়া নিয়ম আলাদা আছে)
   app.use(

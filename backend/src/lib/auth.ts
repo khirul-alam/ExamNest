@@ -41,8 +41,11 @@ function buildAuth() {
       }),
     ],
 
-    // শুধু ফ্রন্টএন্ড থেকে আসা অনুরোধ বিশ্বাসযোগ্য
-    trustedOrigins: [env.CLIENT_URL],
+    // শুধু ফ্রন্টএন্ড থেকে আসা অনুরোধ বিশ্বাসযোগ্য —
+    // ডেভে ব্রাউজার 127.0.0.1:3000-এও চলে, তাই দুটোই গ্রহণযোগ্য
+    trustedOrigins: isProduction
+      ? [env.CLIENT_URL]
+      : [env.CLIENT_URL, "http://127.0.0.1:3000"],
 
     emailAndPassword: {
       enabled: true,
