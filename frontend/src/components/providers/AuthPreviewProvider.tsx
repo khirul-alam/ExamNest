@@ -76,7 +76,7 @@ export function AuthPreviewProvider({ children }: { children: React.ReactNode })
     <AuthPreviewContext.Provider
       value={{
         isLoggedIn: user !== null,
-        isAdmin: user?.role === "admin",
+        isAdmin: user?.role === "super_admin" || user?.role === "content_admin",
         isReady,
         name: user?.name ?? "",
         role: user?.role ?? "guest",
