@@ -109,14 +109,19 @@ function buildAuth() {
       window: 60,
       max: 100,
       customRules: {
-        "/sign-in/email": { window: 60, max: 5 },
-        "/sign-up/email": { window: 60, max: 5 },
+        "/sign-in/email": { window: 60, max: 20 },
+        "/sign-up/email": { window: 60, max: 15 },
         "/request-password-reset": { window: 60, max: 3 },
       },
     },
 
     advanced: {
       useSecureCookies: isProduction,
+      // লোকাল ডেভেলপমেন্টে সব অনুরোধ 127.0.0.1 থেকে আসে, তাই একই বাকেট শেয়ার হয়;
+      // প্রোডাকশনে প্রক্সি পিছনে থেকে Ip-headers পেলে বাস্তব ক্লায়েন্ট IP অনুযায়ী বাকেট আলাদা হবে।
+      ipAddress: {
+        trustedProxies: ["127.0.0.1", "::1", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"],
+      },
       defaultCookieAttributes: {
         httpOnly: true,
         sameSite: "lax",
