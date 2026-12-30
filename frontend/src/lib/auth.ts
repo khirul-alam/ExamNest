@@ -109,12 +109,17 @@ export async function getSession(): Promise<Session | null> {
     if (!res.ok) return null;
     const data = await res.json();
     if (!data.session) return null;
+
+    // Better Auth v1/v2-তে response হলো { session, user } — user হলো top-level সম্পত্তি
+    const user = data.user || data.session.user;
+    if (!user) return null;
+
     return {
       user: {
-        id: data.session.user.id,
-        email: data.session.user.email,
-        name: data.session.user.name,
-        role: data.session.user.role,
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
       },
       expiresAt: data.session.expiresAt,
     };
