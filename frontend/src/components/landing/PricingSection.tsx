@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api/client";
 import { Building2, CheckCircle2, Crown, Gift } from "lucide-react";
+import { useAuthPreview } from "@/components/providers/AuthPreviewProvider";
 import { freeFeatures, premiumFeatures } from "@/lib/landing-data";
 import {
   CORPORATE_LONG_TERM_DISCOUNT_PERCENT,
@@ -42,6 +43,7 @@ export interface PricingSectionProps {
 }
 
 export function PricingSection(props: PricingSectionProps = {}) {
+  const { isLoggedIn } = useAuthPreview();
   const [months, setMonths] = useState<number>(1);
   // ইনপুটে টাইপ করার সুবিধার জন্য সংখ্যাটি টেক্সট হিসেবে রাখা হয়েছে
   const [studentsInput, setStudentsInput] = useState("100");
@@ -124,10 +126,10 @@ export function PricingSection(props: PricingSectionProps = {}) {
               <FeatureList items={freeFeatures} />
 
               <Link
-                href="/register"
+                href={isLoggedIn ? "/dashboard" : "/register"}
                 className="mt-6 block rounded-lg bg-primary px-6 py-2.5 text-center text-sm font-medium text-primary-foreground hover:opacity-90 lg:mt-auto"
               >
-                ফ্রি শুরু করুন
+                {isLoggedIn ? "ড্যাশবোর্ডে যান" : "ফ্রি শুরু করুন"}
               </Link>
             </article>
           )}
@@ -151,10 +153,10 @@ export function PricingSection(props: PricingSectionProps = {}) {
                 <FeatureList items={premiumFeatures} />
 
                 <Link
-                  href={`/register?plan=premium-${plan.id}`}
+                  href={isLoggedIn ? `/checkout?plan=${plan.id}` : `/register?plan=premium-${plan.id}`}
                   className="mt-4 block rounded-lg bg-accent px-4 py-2.5 text-center text-sm font-medium text-accent-foreground hover:opacity-90 lg:mt-auto"
                 >
-                  প্রিমিয়াম নিন
+                  {isLoggedIn ? "এখনই পেমেন্ট করুন" : "প্রিমিয়াম নিন"}
                 </Link>
               </article>
             ))}
