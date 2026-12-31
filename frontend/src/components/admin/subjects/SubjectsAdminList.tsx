@@ -28,6 +28,12 @@ export function SubjectsAdminList() {
   const [form, setForm] = useState({ name: "", nameEn: "", slug: "" });
   const [slugTouched, setSlugTouched] = useState(false);
 
+  // নতুন অধ্যায়: নাম + একাধিক বিষয়ে যুক্ত করার অপশন
+  const [chapterCreating, setChapterCreating] = useState(false);
+  const [chapterName, setChapterName] = useState("");
+  const [chapterSubjects, setChapterSubjects] = useState<Set<string>>(new Set());
+  const [addingChapter, setAddingChapter] = useState(false);
+
   if (!content.ready) {
     return (
       <div className="flex justify-center py-24">
@@ -49,6 +55,45 @@ export function SubjectsAdminList() {
     notify(outcome);
   };
 
+  const toggleChapterSubject = (slug: string) => {
+    setChapterSubjects((prev) => {
+      const next = new Set(prev);
+      if (next.has(slug)) next.delete(slug);
+      else next.add(slug);
+      return next;
+    });
+  };
+
+  const toggleAllChapterSubjects = () => {
+    setChapterSubjects((prev) =>
+      prev.size === subjects.length ? new Set() : new Set(subjects.map((s) => s.slug)),
+    );
+  };
+
+  const handleCreateChapter = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = chapterName.trim();
+    if (!name || chapterSubjects.size === 0) return;
+    setAddingChapter(true);
+    const targets = [...chapterSubjects];
+    let okCount = 0;
+    let firstError = "";
+    for (const subjectSlug of targets) {
+      const outcome = await content.addChapter(subjectSlug, name);
+      if (outcome.ok) okCount += 1;
+      else if (!firstError) firstError = outcome.message;
+    }
+    setAddingChapter(false);
+    if (okCount > 0) {
+      setChapterCreating(false);
+      setChapterName("");
+      setChapterSubjects(new Set());
+      notify({ ok: true }, `${toBanglaNumber(okCount)}টি বিষয়ে অধ্যায় যোগ হয়েছে`);
+    } else {
+      notify({ ok: false, message: firstError });
+    }
+  };
+
   return (
     <div className="mx-auto max-w-7xl">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -58,12 +103,20 @@ export function SubjectsAdminList() {
             {toBanglaNumber(subjects.length)}টি বিষয়। বিষয়ে ঢুকে অধ্যায় সাজান ও টপিক যুক্ত করুন।
           </p>
         </div>
-        <button
-          onClick={() => setCreating((v) => !v)}
-          className="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
-        >
-          <Plus size={15} /> নতুন বিষয়
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => setChapterCreating((v) => !v)}
+            className="flex items-center gap-1.5 rounded-lg border border-primary px-4 py-2 text-sm font-medium text-primary hover:bg-primary/10"
+          >
+            <Plus size={15} /> নতুন অধ্যায়
+          </button>
+          <button
+            onClick={() => setCreating((v) => !v)}
+            className="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
+          >
+            <Plus size={15} /> নতুন বিষয়
+          </button>
+        </div>
       </div>
 
       <FlashMessage flash={flash} />
@@ -121,6 +174,88 @@ export function SubjectsAdminList() {
               type="button"
               onClick={() => setCreating(false)}
               className="rounded-lg border border-border px-4 py-2 text-sm hover:bg-muted"
+            >
+              বাতিল
+            </button>
+          </div>
+        </form>
+      )}
+
+      {chapterCreating && (
+        <form
+          onSubmit={handleCreateChapter}
+          className="mb-5 rounded-xl border border-border bg-card p-4"
+        >
+          <div className="grid gap-3">
+            <Field label="অধ্যায়ের নাম / শিরোনাম" htmlFor="chapter-name">
+              <input
+                id="chapter-name"
+                value={chapterName}
+                onChange={(e) => setChapterName(e.target.value)}
+                className={inputClass}
+                placeholder="যেমন: অধ্যায় ১"
+                required
+              />
+            </Field>
+
+            <Field
+              label="যে বিষয়ে যুক্ত হবে (একাধিক বেছে নিতে পারেন)"
+              hint="নিচে সকল বিষয় দেখানো হয়েছে; একাধিক চেক করে একবারে সবখানে যোগ করুন"
+            >
+              <div className="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-border p-3">
+                {subjects.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">কোনো বিষয় নেই। আগে একটি বিষয় তৈরি করুন।</p>
+                ) : (
+                  <>
+                    <label className="flex cursor-pointer items-center gap-2 py-1 text-sm font-medium">
+                      <input
+                        type="checkbox"
+                        checked={chapterSubjects.size === subjects.length && subjects.length > 0}
+                        onChange={toggleAllChapterSubjects}
+                        className="h-4 w-4 accent-primary"
+                      />
+                      সকল বিষয় ({toBanglaNumber(subjects.length)})
+                    </label>
+                    <div className="border-t border-border" />
+                    {subjects.map((subject) => (
+                      <label
+                        key={subject.slug}
+                        className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={chapterSubjects.has(subject.slug)}
+                          onChange={() => toggleChapterSubject(subject.slug)}
+                          className="h-4 w-4 accent-primary"
+                        />
+                        <span className="flex items-center gap-2">
+                          <span className="text-base">{subject.icon}</span>
+                          <span>{subject.name}</span>
+                        </span>
+                      </label>
+                    ))}
+                  </>
+                )}
+              </div>
+            </Field>
+          </div>
+
+          <div className="mt-3 flex items-center gap-2">
+            <button
+              type="submit"
+              disabled={addingChapter || !chapterName.trim() || chapterSubjects.size === 0}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {addingChapter ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
+              {addingChapter
+                ? "যোগ হচ্ছে…"
+                : `${toBanglaNumber(chapterSubjects.size)}টি বিষয়ে যোগ করুন`}
+            </button>
+            <button
+              type="button"
+              onClick={() => setChapterCreating(false)}
+              disabled={addingChapter}
+              className="rounded-lg border border-border px-4 py-2 text-sm hover:bg-muted disabled:opacity-50"
             >
               বাতিল
             </button>

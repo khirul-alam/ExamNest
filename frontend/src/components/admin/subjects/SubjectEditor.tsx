@@ -2,10 +2,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { ArrowLeft, Loader2, Plus } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import { useAdminContent } from "@/components/admin/AdminContentProvider";
-import { FlashMessage, formatDateTime, inputClass, useFlash } from "@/components/admin/shared/ui";
+import { formatDateTime } from "@/components/admin/shared/ui";
 import { chaptersOf } from "@/lib/admin/content-store";
 import { toBanglaNumber } from "@/lib/pricing";
 import { ChapterBlock } from "./ChapterBlock";
@@ -13,8 +12,6 @@ import { SubjectDetailsForm } from "./SubjectDetailsForm";
 
 export function SubjectEditor({ slug }: { slug: string }) {
   const content = useAdminContent();
-  const { flash, notify } = useFlash();
-  const [chapterName, setChapterName] = useState("");
 
   if (!content.ready) {
     return (
@@ -44,13 +41,6 @@ export function SubjectEditor({ slug }: { slug: string }) {
   const recent = state.history
     .filter((h) => h.target === slug || (h.kind === "chapter" && chapterSlugs.has(h.target)))
     .slice(0, 6);
-
-  const handleAddChapter = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const outcome = await content.addChapter(slug, chapterName);
-    notify(outcome, "অধ্যায় যোগ হয়েছে");
-    if (outcome.ok) setChapterName("");
-  };
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -89,28 +79,11 @@ export function SubjectEditor({ slug }: { slug: string }) {
               অন্য বিষয়েও যুক্ত করা যায়।
             </p>
           </div>
-          <form onSubmit={handleAddChapter} className="flex items-center gap-2">
-            <input
-              value={chapterName}
-              onChange={(e) => setChapterName(e.target.value)}
-              placeholder="নতুন অধ্যায়ের নাম"
-              aria-label="নতুন অধ্যায়ের নাম"
-              className={`${inputClass} w-56`}
-            />
-            <button
-              type="submit"
-              className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
-            >
-              <Plus size={14} /> অধ্যায় যোগ
-            </button>
-          </form>
         </div>
-
-        <FlashMessage flash={flash} />
 
         {chapters.length === 0 ? (
           <p className="rounded-xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
-            এই বিষয়ে এখনও কোনো অধ্যায় নেই। উপরের ঘর থেকে প্রথম অধ্যায় যোগ করুন।
+            এই বিষয়ে এখনও কোনো অধ্যায় নেই। উপরের “নতুন অধ্যায়” বাটন থেকে যোগ করুন।
           </p>
         ) : (
           <div className="space-y-4">
