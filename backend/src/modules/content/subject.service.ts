@@ -23,18 +23,18 @@ export type SubjectPatch = Partial<{
 const nameTooLong = () => Errors.rule(`নাম ${toBanglaNumber(LIMITS.name)} অক্ষরের বেশি হতে পারবে না`);
 
 export async function listSubjects() {
-  return Subject.find().sort({ order: 1 }).lean();
+  return Subject.find({ deletedAt: { $exists: false } }).sort({ order: 1 }).lean();
 }
 
 // পাবলিক পেজের জন্য: শুধু সক্রিয় বিষয়
 // ($ne: false — পুরোনো ডকুমেন্টে active ফিল্ড না থাকলেও সক্রিয় গণ্য হবে)
 export async function listActiveSubjects() {
-  return Subject.find({ active: { $ne: false } }).sort({ order: 1 }).lean();
+  return Subject.find({ active: { $ne: false }, deletedAt: { $exists: false } }).sort({ order: 1 }).lean();
 }
 
 // সক্রিয় বিষয়ের স্লাগের তালিকা (পাবলিক কনটেন্ট ফিল্টারের জন্য)
 export async function listActiveSubjectSlugs() {
-  const subjects = await Subject.find({ active: { $ne: false } }, { slug: true }).lean();
+  const subjects = await Subject.find({ active: { $ne: false }, deletedAt: { $exists: false } }, { slug: true }).lean();
   return subjects.map((s) => s.slug);
 }
 
@@ -64,7 +64,10 @@ export async function listActiveSubjectCards(): Promise<ActiveSubjectCard[]> {
   if (activeSubjects.length === 0) return [];
 
   const subjectSlugs = activeSubjects.map((s) => s.slug);
-  const chapters = await Chapter.find({ subjectSlug: { $in: subjectSlugs } }).sort({ order: 1 }).lean();
+  const chapters = await Chapter.find({
+    subjectSlug: { $in: subjectSlugs },
+    deletedAt: { $exists: false },
+  }).sort({ order: 1 }).lean();
   const chapterSlugs = chapters.map((c) => c.slug);
   const placements = await ChapterTopic.find({ chapterSlug: { $in: chapterSlugs }, visible: true })
     .sort({ order: 1 })
@@ -199,7 +202,7 @@ export async function updateSubject(ctx: Ctx, slug: string, patch: SubjectPatch)
 }
 
 export async function moveSubject(ctx: Ctx, slug: string, dir: -1 | 1) {
-  const sorted = await Subject.find().sort({ order: 1 }).lean();
+  const sorted = await Subject.find({ deletedAt: { $exists: false } }).sort({ order: 1 }).lean();
   const moves = computeMove(sorted, sorted.findIndex((s) => s.slug === slug), dir);
   if (!moves) throw Errors.rule("এই দিকে আর সরানো যাবে না");
 
@@ -214,5 +217,30 @@ export async function moveSubject(ctx: Ctx, slug: string, dir: -1 | 1) {
     entityId: slug,
     after: { dir },
   });
-  return Subject.find().sort({ order: 1 }).lean();
+  return Subject.find({ deletedAt: { $exists: false } }).sort({ order: 1 }).lean();
+}
+
+// সফট ডিলিট: deletedAt সেট করা হয়, রিসাইকেল বিন থেকে পুনরুদ্ধার করা যাবে।
+// ক্যাসকেড: বিষয়ের সব সক্রিয় অধ্যায়ও একসাথে সফট-ডিলিট হয়, রিসাইকেল বিনে চলে যায়।
+export async function deleteSubject(ctx: Ctx, slug: string) {
+  const subject = await Subject.findOne({ slug, deletedAt: { $exists: false } });
+  if (!subject) throw Errors.missing("বিষয় পাওয়া যায়নি");
+  const before = subject.toObject();
+  const now = new Date();
+  subject.deletedAt = now;
+  await subject.save();
+  await Chapter.updateMany(
+    { subjectSlug: slug, deletedAt: { $exists: false } },
+    { $set: { deletedAt: now } },
+  );
+  await writeAuditLog({
+    actor: ctx.actor,
+    req: ctx.req,
+    action: "subject.delete",
+    entityType: "subject",
+    entityId: slug,
+    before,
+    after: subject.toObject(),
+  });
+  return subject.toObject();
 }

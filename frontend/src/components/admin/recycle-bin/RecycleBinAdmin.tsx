@@ -11,7 +11,7 @@ import { toBanglaDigits } from "@/lib/format";
 
 type DeletedItem = {
   id: string;
-  kind: "topic" | "mcq";
+  kind: "topic" | "mcq" | "subject" | "chapter";
   name: string;
   preview: string | null;
   deletedAt: string;
@@ -27,11 +27,15 @@ type RecycleListResult = {
 const KIND_LABELS: Record<string, string> = {
   topic: "টপিক",
   mcq: "MCQ",
+  subject: "বিষয়",
+  chapter: "অধ্যায়",
 };
 
 const KIND_BADGE: Record<string, string> = {
   topic: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
   mcq: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
+  subject: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
+  chapter: "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300",
 };
 
 export function RecycleBinAdmin() {
@@ -45,7 +49,7 @@ export function RecycleBinAdmin() {
   const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const [kindFilter, setKindFilter] = useState<"all" | "topic" | "mcq">("all");
+  const [kindFilter, setKindFilter] = useState<"all" | "topic" | "mcq" | "subject" | "chapter">("all");
 
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState<"restore" | "purge" | "">("");
@@ -155,7 +159,7 @@ export function RecycleBinAdmin() {
         <select
           value={kindFilter}
           onChange={(e) => {
-            setKindFilter(e.target.value as "all" | "topic" | "mcq");
+            setKindFilter(e.target.value as "all" | "topic" | "mcq" | "subject" | "chapter");
             setPage(1);
           }}
           className={inputClass}
@@ -164,6 +168,8 @@ export function RecycleBinAdmin() {
           <option value="all">সব প্রকার</option>
           <option value="topic">টপিক</option>
           <option value="mcq">MCQ</option>
+          <option value="subject">বিষয়</option>
+          <option value="chapter">অধ্যায়</option>
         </select>
         <select
           value={pageSize}

@@ -12,6 +12,8 @@ const subjectSchema = new Schema(
     access: { type: String, enum: ["free", "premium"], default: "free" },
     active: { type: Boolean, default: true },
     order: { type: Number, required: true },
+    // সফট ডিলিট: মুছে ফেললে এই ফিল্ডে তারিখ বসে, রিসাইকেল বিন থেকে পুনরুদ্ধার করা যাবে
+    deletedAt: { type: Date },
   },
   { timestamps: true, collection: "subjects" },
 );

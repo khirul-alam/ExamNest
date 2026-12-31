@@ -16,7 +16,8 @@ export const recycleBinAdminRouter = Router();
 recycleBinAdminRouter.get("/", async (req, res) => {
   const q = req.query;
   const kind =
-    typeof q.kind === "string" && (q.kind === "all" || q.kind === "topic" || q.kind === "mcq")
+    typeof q.kind === "string" &&
+    (q.kind === "all" || q.kind === "topic" || q.kind === "mcq" || q.kind === "subject" || q.kind === "chapter")
       ? q.kind
       : undefined;
   const result = await recycle.listDeleted(ctxOf(req), {
@@ -30,7 +31,13 @@ recycleBinAdminRouter.get("/", async (req, res) => {
 // পুনরুদ্ধার: POST /api/admin/recycle-bin/:kind/:id/restore
 recycleBinAdminRouter.post("/:kind/:id/restore", async (req, res) => {
   const kind = req.params.kind;
-  if (kind !== "topic" && kind !== "mcq") throw Errors.badRequest("অস্বীকার্য প্রকার");
+  if (
+    kind !== "topic" &&
+    kind !== "mcq" &&
+    kind !== "subject" &&
+    kind !== "chapter"
+  )
+    throw Errors.badRequest("অস্বীকার্য প্রকার");
   const id = req.params.id;
   await recycle.restoreKind(ctxOf(req), kind, id);
   res.json({ ok: true });
@@ -39,7 +46,13 @@ recycleBinAdminRouter.post("/:kind/:id/restore", async (req, res) => {
 // স্থায়ীভাবে মুছা: POST /api/admin/recycle-bin/:kind/:id/purge
 recycleBinAdminRouter.post("/:kind/:id/purge", async (req, res) => {
   const kind = req.params.kind;
-  if (kind !== "topic" && kind !== "mcq") throw Errors.badRequest("অস্বীকার্য প্রকার");
+  if (
+    kind !== "topic" &&
+    kind !== "mcq" &&
+    kind !== "subject" &&
+    kind !== "chapter"
+  )
+    throw Errors.badRequest("অস্বীকার্য প্রকার");
   const id = req.params.id;
   await recycle.purgeKind(ctxOf(req), kind, id);
   res.json({ ok: true });

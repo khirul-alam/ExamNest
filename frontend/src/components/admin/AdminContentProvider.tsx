@@ -29,6 +29,7 @@ type Api = {
   createSubject: (input: { name: string; nameEn: string; slug: string }) => Promise<Outcome>;
   updateSubject: (slug: string, patch: SubjectPatch) => Promise<Outcome>;
   moveSubject: (slug: string, dir: -1 | 1) => Promise<Outcome>;
+  deleteSubject: (slug: string) => Promise<Outcome>;
   addChapter: (subjectSlug: string, name: string) => Promise<Outcome>;
   updateChapter: (slug: string, patch: ChapterPatch) => Promise<Outcome>;
   moveChapter: (slug: string, dir: -1 | 1) => Promise<Outcome>;
@@ -135,6 +136,7 @@ export function AdminContentProvider({ children }: { children: React.ReactNode }
         mutate(`/api/admin/subjects/${seg(slug)}`, "PATCH", patch),
       moveSubject: (slug: string, dir: -1 | 1) =>
         mutate(`/api/admin/subjects/${seg(slug)}/move`, "POST", { dir }),
+      deleteSubject: (slug: string) => mutate(`/api/admin/subjects/${seg(slug)}`, "DELETE"),
 
       // ---- অধ্যায় ----
       addChapter: (subjectSlug: string, name: string) =>

@@ -11,7 +11,9 @@ import { Subject } from "./subject.model.js";
 const nameTooLong = () => Errors.rule(`নাম ${toBanglaNumber(LIMITS.name)} অক্ষরের বেশি হতে পারবে না`);
 
 export async function listChapters(subjectSlug?: string) {
-  return Chapter.find(subjectSlug ? { subjectSlug } : {})
+  return Chapter.find(
+    subjectSlug ? { subjectSlug, deletedAt: { $exists: false } } : { deletedAt: { $exists: false } },
+  )
     .sort({ subjectSlug: 1, order: 1 })
     .lean();
 }
@@ -101,7 +103,7 @@ export async function moveChapter(ctx: Ctx, slug: string, dir: -1 | 1) {
 
 // যে অধ্যায়ে টপিক যুক্ত আছে সেটি মোছা যাবে না
 export async function deleteChapter(ctx: Ctx, slug: string) {
-  const chapter = await Chapter.findOne({ slug });
+  const chapter = await Chapter.findOne({ slug, deletedAt: { $exists: false } });
   if (!chapter) throw Errors.missing("অধ্যায় পাওয়া যায়নি");
 
   const used = await ChapterTopic.countDocuments({ chapterSlug: slug });
@@ -110,7 +112,8 @@ export async function deleteChapter(ctx: Ctx, slug: string) {
   }
 
   const before = chapter.toObject();
-  await chapter.deleteOne();
+  chapter.deletedAt = new Date();
+  await chapter.save();
   await writeAuditLog({
     actor: ctx.actor,
     req: ctx.req,
@@ -118,5 +121,6 @@ export async function deleteChapter(ctx: Ctx, slug: string) {
     entityType: "chapter",
     entityId: slug,
     before,
+    after: chapter.toObject(),
   });
 }

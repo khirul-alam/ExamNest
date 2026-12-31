@@ -43,6 +43,11 @@ contentRouter.post("/subjects/:slug/move", async (req, res) => {
   res.json({ subjects: await subjects.moveSubject(ctxOf(req), param(req, "slug"), dir) });
 });
 
+contentRouter.delete("/subjects/:slug", async (req, res) => {
+  await subjects.deleteSubject(ctxOf(req), param(req, "slug"));
+  res.status(204).end();
+});
+
 // ---- অধ্যায় ----
 contentRouter.get("/chapters", async (req, res) => {
   const subjectSlug = typeof req.query.subjectSlug === "string" ? req.query.subjectSlug : undefined;

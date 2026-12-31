@@ -4,9 +4,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Loader2, Pencil, Plus } from "lucide-react";
+import { ArrowDown, ArrowUp, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { useAdminContent } from "@/components/admin/AdminContentProvider";
-import { Field, FlashMessage, inputClass, useFlash } from "@/components/admin/shared/ui";
+import { Field, FlashMessage, inputClass, useFlash, Modal } from "@/components/admin/shared/ui";
 import { getSubjectAdminStats } from "@/lib/admin/content-stats";
 import { toBanglaNumber } from "@/lib/pricing";
 
@@ -21,12 +21,13 @@ function slugify(value: string): string {
 
 export function SubjectsAdminList() {
   const content = useAdminContent();
-  const router = useRouter();
   const { flash, notify } = useFlash();
+  const router = useRouter();
 
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({ name: "", nameEn: "", slug: "" });
   const [slugTouched, setSlugTouched] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
 
   // নতুন অধ্যায়: নাম + একাধিক বিষয়ে যুক্ত করার অপশন
   const [chapterCreating, setChapterCreating] = useState(false);
@@ -44,6 +45,16 @@ export function SubjectsAdminList() {
 
   const { state } = content;
   const subjects = [...state.subjects].sort((a, b) => a.order - b.order);
+
+  const handleDeleteSubject = (slug: string) => {
+    setDeleteConfirm(slug);
+  };
+
+  const handleDeleteConfirmed = async (slug: string) => {
+    setDeleteConfirm(null);
+    const outcome = await content.deleteSubject(slug);
+    notify(outcome, "বিষয় মুছে ফেলা হয়েছে");
+  };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -354,12 +365,22 @@ export function SubjectsAdminList() {
                     {toBanglaNumber(stats.visibleTopics)}
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <Link
-                      href={`/admin/subjects/${subject.slug}`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
-                    >
-                      <Pencil size={12} /> সম্পাদনা
-                    </Link>
+                    <div className="flex items-center justify-end gap-2">
+                      <Link
+                        href={`/admin/subjects/${subject.slug}`}
+                        className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"
+                      >
+                        <Pencil size={12} /> সম্পাদনা
+                      </Link>
+                      <button
+                        onClick={() => handleDeleteSubject(subject.slug)}
+                        aria-label="বিষয় মুছুন"
+                        title="বিষয় মুছুন (রিসাইকেল বিনে যাবে)"
+                        className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950"
+                      >
+                        <Trash2 size={12} /> মুছুন
+                      </button>
+                    </div>
                   </td>
                 </tr>
               );
@@ -372,6 +393,31 @@ export function SubjectsAdminList() {
         <strong>যুক্ত:</strong> অধ্যায়ে যুক্ত স্বতন্ত্র টপিক। <strong>শিক্ষার্থী দেখে:</strong> শুধু
         যেগুলো সত্যিই দেখা যায় (বিষয় সক্রিয়, অধ্যায় প্রকাশিত, সংযোগ দৃশ্যমান ও টপিক প্রকাশিত)।
       </p>
+
+      <Modal
+        open={deleteConfirm !== null}
+        title="বিষয় মুছে ফেলবেন?"
+        onClose={() => setDeleteConfirm(null)}
+      >
+        <p className="mb-4 text-sm">
+          "{state.subjects.find((s) => s.slug === deleteConfirm)?.name}" বিষয়টি মুছে ফেলা হলে এর সব
+          অধ্যায় ও টপিকও রিসাইকেল বিনে যাবে। শিক্ষার্থীদের কাছ থেকে এই বিষয়টি সরে যাবে।
+        </p>
+        <div className="flex items-center justify-end gap-2">
+          <button
+            onClick={() => setDeleteConfirm(null)}
+            className="rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-muted"
+          >
+            বাতিল
+          </button>
+          <button
+            onClick={() => deleteConfirm && handleDeleteConfirmed(deleteConfirm)}
+            className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+          >
+            হ্যাঁ, মুছে ফেলুন
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 }

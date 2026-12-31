@@ -2,9 +2,11 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useAdminContent } from "@/components/admin/AdminContentProvider";
-import { formatDateTime } from "@/components/admin/shared/ui";
+import { FlashMessage, Modal, formatDateTime, useFlash } from "@/components/admin/shared/ui";
 import { chaptersOf } from "@/lib/admin/content-store";
 import { toBanglaNumber } from "@/lib/pricing";
 import { ChapterBlock } from "./ChapterBlock";
@@ -12,6 +14,9 @@ import { SubjectDetailsForm } from "./SubjectDetailsForm";
 
 export function SubjectEditor({ slug }: { slug: string }) {
   const content = useAdminContent();
+  const router = useRouter();
+  const { flash, notify } = useFlash();
+  const [deleteConfirm, setDeleteConfirm] = useState(false);
 
   if (!content.ready) {
     return (
@@ -35,6 +40,13 @@ export function SubjectEditor({ slug }: { slug: string }) {
     );
   }
 
+  const handleDeleteConfirmed = async () => {
+    const outcome = await content.deleteSubject(subject.slug);
+    notify(outcome, "বিষয় মুছে ফেলা হয়েছে");
+    if (outcome.ok) router.push("/admin/subjects");
+    setDeleteConfirm(false);
+  };
+
   const chapters = chaptersOf(state, slug);
   const chapterSlugs = new Set(chapters.map((c) => c.slug));
   // এই বিষয় ও এর অধ্যায় সংক্রান্ত সাম্প্রতিক পরিবর্তন
@@ -51,22 +63,31 @@ export function SubjectEditor({ slug }: { slug: string }) {
         >
           <ArrowLeft size={14} /> সব বিষয়
         </Link>
-        <h1 className="flex flex-wrap items-center gap-3 font-display text-2xl font-bold">
-          <span>
-            {subject.icon} {subject.name}
-          </span>
-          <span
-            className={`rounded px-2 py-0.5 text-xs font-medium ${
-              subject.active
-                ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
-                : "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300"
-            }`}
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="flex flex-wrap items-center gap-3 font-display text-2xl font-bold">
+            <span>
+              {subject.icon} {subject.name}
+            </span>
+            <span
+              className={`rounded px-2 py-0.5 text-xs font-medium ${
+                subject.active
+                  ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+                  : "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300"
+              }`}
+            >
+              {subject.active ? "সক্রিয়" : "বন্ধ"}
+            </span>
+          </h1>
+          <button
+            onClick={() => setDeleteConfirm(true)}
+            className="ml-auto inline-flex items-center gap-1 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950"
           >
-            {subject.active ? "সক্রিয়" : "বন্ধ"}
-          </span>
-        </h1>
+            <Trash2 size={13} /> বিষয় মুছুন
+          </button>
+        </div>
         <p className="font-mono text-xs text-muted-foreground">{subject.slug}</p>
       </div>
+      <FlashMessage flash={flash} />
 
       <SubjectDetailsForm key={subject.slug} subject={subject} />
 
@@ -114,6 +135,31 @@ export function SubjectEditor({ slug }: { slug: string }) {
           </ul>
         )}
       </section>
+
+      <Modal
+        open={deleteConfirm}
+        title="বিষয় মুছে ফেলবেন?"
+        onClose={() => setDeleteConfirm(false)}
+      >
+        <p className="mb-4 text-sm">
+          "{subject.name}" বিষয়টি মুছে ফেলা হলে এর সব অধ্যায় ও টপিকও রিসাইকেল বিনে যাবে। শিক্ষার্থীদের
+          কাছ থেকে এই বিষয়টি সরে যাবে।
+        </p>
+        <div className="flex items-center justify-end gap-2">
+          <button
+            onClick={() => setDeleteConfirm(false)}
+            className="rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-muted"
+          >
+            বাতিল
+          </button>
+          <button
+            onClick={handleDeleteConfirmed}
+            className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+          >
+            হ্যাঁ, মুছে ফেলুন
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 }
