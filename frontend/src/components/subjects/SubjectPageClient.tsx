@@ -2,18 +2,19 @@
 
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { getApiSubjectDetail } from "@/lib/api/public-content";
 import type { ApiSubjectDetail } from "@/lib/api/public-content";
 import { SubjectAvailabilityGate } from "@/components/subjects/SubjectAvailabilityGate";
 import { ChapterList } from "@/components/subjects/ChapterList";
 import type { Subject } from "@/lib/subjects-data";
+import { subscribeToContentChanges } from "@/lib/api/content-events";
 
 export function SubjectPageClient({ slug }: { slug: string }) {
   const [detail, setDetail] = useState<ApiSubjectDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     let cancelled = false;
     getApiSubjectDetail(slug).then((res) => {
       if (cancelled) return;
@@ -24,6 +25,17 @@ export function SubjectPageClient({ slug }: { slug: string }) {
       cancelled = true;
     };
   }, [slug]);
+
+  useEffect(() => {
+    const cleanup = load();
+    const unsubscribe = subscribeToContentChanges(() => {
+      load();
+    });
+    return () => {
+      cleanup?.();
+      unsubscribe();
+    };
+  }, [load]);
 
   const subject: Subject | null = detail
     ? {

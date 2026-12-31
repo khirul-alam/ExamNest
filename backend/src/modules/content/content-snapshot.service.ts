@@ -176,8 +176,8 @@ async function loadHistory(maps: Maps): Promise<HistoryEntry[]> {
 // ⚠️ MCQ অনেক হলে (হাজার হাজার) এটি ভারী হবে; তখন MCQ তালিকা সার্ভার-সাইড পেজিনেশনে আনতে হবে।
 export async function getContentSnapshot() {
   const [subjects, chapters, topics, placements, mcqs, allTopics] = await Promise.all([
-    Subject.find().sort({ order: 1 }).lean(),
-    Chapter.find().sort({ subjectSlug: 1, order: 1 }).lean(),
+    Subject.find(notDeleted).sort({ order: 1 }).lean(),
+    Chapter.find(notDeleted).sort({ subjectSlug: 1, order: 1 }).lean(),
     Topic.find(notDeleted).sort({ createdAt: 1 }).lean(),
     ChapterTopic.find().sort({ chapterSlug: 1, order: 1 }).lean(),
     Mcq.find(notDeleted).sort({ createdAt: 1 }).lean(),
