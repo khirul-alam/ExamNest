@@ -18,7 +18,7 @@ import {
 } from "@/lib/custom-test";
 import { loadSession, MARK_CORRECT, MARK_WRONG, type ExamSession } from "@/lib/exam-utils";
 import { toBanglaNumber } from "@/lib/pricing";
-import { allSubjects, getSubject } from "@/lib/subjects-data";
+import { useSubjectsData } from "@/lib/api/subjects-store";
 
 type Kind = "single" | "multiple" | "full";
 type Choice = number | "custom";
@@ -54,6 +54,7 @@ const chipClass = (active: boolean, disabled = false) =>
   }`;
 
 export function CustomTestBuilder({ history, isLoggedIn, isReady }: Props) {
+  const { allSubjects, getSubject } = useSubjectsData();
   const startSession = useStartSession();
 
   const [kind, setKind] = useState<Kind>("multiple");

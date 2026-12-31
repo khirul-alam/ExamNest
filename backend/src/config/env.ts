@@ -28,6 +28,19 @@ const envSchema = z.object({
   // Google OAuth (social login)
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
+
+  // bKash (sandbox/production)
+  BKASH_BASE_URL: z.string().optional(),
+  BKASH_APP_KEY: z.string().optional(),
+  BKASH_APP_SECRET: z.string().optional(),
+  BKASH_USERNAME: z.string().optional(),
+  BKASH_PASSWORD: z.string().optional(),
+
+  // Nagad (sandbox/production)
+  NAGAD_BASE_URL: z.string().optional(),
+  NAGAD_MERCHANT_ID: z.string().optional(),
+  NAGAD_MERCHANT_PRIVATE_KEY: z.string().optional(),
+  NAGAD_MERCHANT_PUBLIC_KEY: z.string().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);

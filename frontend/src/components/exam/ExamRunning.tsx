@@ -8,7 +8,7 @@ import { getQuestionById } from "@/lib/exam-data";
 import { formatClock, MAX_VIOLATIONS, type ExamSession } from "@/lib/exam-utils";
 import { optionLabels } from "@/lib/mcq";
 import { toBanglaNumber } from "@/lib/pricing";
-import { getSubject } from "@/lib/subjects-data";
+import { useSubjectsData } from "@/lib/api/subjects-store";
 
 type Props = {
   session: ExamSession;
@@ -33,6 +33,7 @@ export function ExamRunning({
   onGo,
   onSubmit,
 }: Props) {
+  const { getSubject } = useSubjectsData();
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   const instance = session.questions[session.current];

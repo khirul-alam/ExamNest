@@ -10,7 +10,9 @@ const paymentOrderSchema = new Schema(
     userId: { type: String, required: true, index: true },
     planId: { type: String, required: true }, // "1m" | "3m" | "6m" | "12m"
     amount: { type: Number, required: true }, // taka
-    provider: { type: String, default: "mock" }, // "mock" | "sslcommerz" | "bkash"
+    provider: { type: String, default: "mock" }, // "mock" | "bkash" | "nagad"
+    providerPaymentId: { type: String, default: null }, // গেটওয়ের রেফারেন্স
+    checkoutUrl: { type: String, default: null }, // পেমেন্ট URL
     providerOrderId: { type: String, required: true, unique: true },
     status: { type: String, enum: PAYMENT_STATUSES, default: "pending" },
     paidAt: { type: Date, default: null },

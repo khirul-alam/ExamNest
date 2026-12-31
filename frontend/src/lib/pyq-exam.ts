@@ -6,7 +6,8 @@ import { shuffle, type ExamSession } from "@/lib/exam-utils";
 import { toBanglaDigits } from "@/lib/format";
 import { pyqExams, type PyqExam } from "@/lib/previous-questions-data";
 import { sortExams } from "@/lib/pyq-filters";
-import { getSubject } from "@/lib/subjects-data";
+import { subjects as baseSubjects } from "@/lib/landing-data";
+import type { Subject } from "@/lib/subjects-data";
 
 // বিগত বছরের পরীক্ষা বানানোর পাঁচটি ধরন
 export type BuilderKind = "single" | "year" | "organization" | "subject" | "custom";
@@ -59,7 +60,10 @@ export function getBuilderQuestionIds(input: BuilderInput): string[] {
   return ids;
 }
 
-export function getBuilderTitle(input: BuilderInput): string {
+export function getBuilderTitle(
+  input: BuilderInput,
+  subjects: Pick<Subject, "slug" | "name">[] = baseSubjects,
+): string {
   switch (input.kind) {
     case "single":
       return getSelectedExams(input)[0]?.name ?? "বিগত বছরের পরীক্ষা";
@@ -68,7 +72,7 @@ export function getBuilderTitle(input: BuilderInput): string {
     case "organization":
       return `${input.organization} — বিগত বছরের প্রশ্ন`;
     case "subject":
-      return `${getSubject(input.subject)?.name ?? "বিষয়"} — বিগত বছরের প্রশ্ন`;
+      return `${subjects.find((s) => s.slug === input.subject)?.name ?? "বিষয়"} — বিগত বছরের প্রশ্ন`;
     case "custom":
       return "বিগত বছরের কাস্টম পরীক্ষা";
   }
@@ -84,7 +88,11 @@ export function resolveDuration(choice: TimeChoice, count: number): number {
 }
 
 // পরীক্ষা তৈরি। এলোমেলো না করলে মূল প্রশ্নপত্রের প্রশ্ন ও অপশনের ক্রম ঠিক থাকে।
-export function buildPyqSession(input: BuilderInput, options: BuilderOptions): ExamSession | null {
+export function buildPyqSession(
+  input: BuilderInput,
+  options: BuilderOptions,
+  subjects: Pick<Subject, "slug" | "name">[] = baseSubjects,
+): ExamSession | null {
   const ids = getBuilderQuestionIds(input);
   if (ids.length === 0) return null;
 

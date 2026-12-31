@@ -4,7 +4,7 @@ import { evaluate } from "@/lib/exam-utils";
 import { toLocalIsoDate } from "@/lib/notes";
 import { toBanglaNumber } from "@/lib/pricing";
 import { getItemHref, getItemLabel } from "@/lib/study-schedule";
-import { allSubjects } from "@/lib/subjects-data";
+import type { Subject } from "@/lib/subjects-data";
 
 // ---- তারিখের সহায়ক ----
 
@@ -131,11 +131,12 @@ const GOLD_SUBJECTS = 1;
 
 export function getBadges(
   isCompleted: (subjectSlug: string, topicSlug: string) => boolean,
+  subjects: Subject[] = [],
 ): BadgeStatus[] {
   let completedChapters = 0;
   let completedSubjects = 0;
 
-  for (const subject of allSubjects) {
+  for (const subject of subjects) {
     if (subject.chapters.length === 0) continue;
 
     let subjectDone = true;
@@ -149,7 +150,7 @@ export function getBadges(
     if (subjectDone) completedSubjects += 1;
   }
 
-  const totalSubjects = allSubjects.length;
+  const totalSubjects = subjects.length;
   const make = (
     id: BadgeStatus["id"],
     icon: string,
@@ -209,7 +210,10 @@ type TaskInput = {
 };
 
 // ব্যবহারকারীর আসল অবস্থা দেখে আজকের করণীয়ের তালিকা বানায়
-export function buildTodayTasks(input: TaskInput): TodayTask[] {
+export function buildTodayTasks(
+  input: TaskInput,
+  subjects: Subject[] = [],
+): TodayTask[] {
   const tasks: TodayTask[] = [];
 
   if (input.goalRemaining > 0) {
@@ -224,13 +228,13 @@ export function buildTodayTasks(input: TaskInput): TodayTask[] {
   }
 
   for (const id of input.todayItemIds) {
-    const label = getItemLabel(id);
+    const label = getItemLabel(id, subjects);
     if (label) {
       tasks.push({
         id: `schedule-${id}`,
         tone: "todo",
         text: `রুটিন অনুযায়ী আজ: ${label}`,
-        href: getItemHref(id),
+        href: getItemHref(id, subjects),
       });
     }
   }

@@ -1,5 +1,6 @@
 // বিষয়, অধ্যায়, টপিক ও MCQ — ব্যাকএন্ড API থেকে ফেচ করার টাইপ ও ফাংশন।
 import { apiFetch } from "./client";
+import type { Chapter, Subject } from "@/lib/subjects-data";
 
 // ---- ব্যাকএন্ডের আসল DTO ----
 
@@ -123,4 +124,32 @@ export async function getApiTopicDetail(slug: string) {
 
 export async function getApiTopicMcqs(slug: string) {
   return apiFetch<{ mcqs: ApiMcq[] }>(`/content/topics/${slug}/mcqs`);
+}
+
+// ---- Live cards → Subject রূপান্তর (server component-এও ব্যবহারযোগ্য) ----
+
+export function subjectsFromCards(cards: ApiSubjectCard[]): Subject[] {
+  return cards
+    .filter((card) => card.active)
+    .sort((a, b) => a.order - b.order)
+    .map((card): Subject => ({
+      slug: card.slug,
+      name: card.name,
+      icon: card.icon,
+      color: card.color,
+      chapters: card.chapters
+        .filter((chapter) => chapter.topics.length > 0)
+        .sort((a, b) => a.order - b.order)
+        .map((chapter): Chapter => ({
+          slug: chapter.slug,
+          name: chapter.name,
+          topics: [...chapter.topics]
+            .sort((a, b) => a.order - b.order)
+            .map((topic) => ({
+              slug: topic.slug,
+              name: topic.name,
+              questionCount: topic.questionCount,
+            })),
+        })),
+    }));
 }

@@ -8,7 +8,7 @@ import {
   type SubjectStat,
 } from "@/lib/analytics";
 import { toBanglaNumber } from "@/lib/pricing";
-import { getSubject } from "@/lib/subjects-data";
+import { useSubjectsData } from "@/lib/api/subjects-store";
 
 type ListProps = {
   title: string;
@@ -19,6 +19,7 @@ type ListProps = {
 };
 
 function SubjectList({ title, hint, stats, emptyText, tone }: ListProps) {
+  const { getSubject } = useSubjectsData();
   const isStrong = tone === "strong";
   const Icon = isStrong ? ThumbsUp : AlertTriangle;
 

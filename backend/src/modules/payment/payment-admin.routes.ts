@@ -1,8 +1,11 @@
 // backend/src/modules/payment/payment-admin.routes.ts
 import { Router } from "express";
+import { requireAdmin } from "../../middleware/require-role.js";
 import { listAllOrdersForAdmin, completeOrder } from "./payment.service.js";
 
 const paymentAdminRouter = Router();
+
+paymentAdminRouter.use(...requireAdmin);
 
 paymentAdminRouter.get("/", async (req, res) => {
   try {

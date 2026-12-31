@@ -1,7 +1,7 @@
 // frontend/src/lib/pyq-filters.ts
 import { getQuestionById } from "@/lib/exam-data";
 import { examTypes, pyqExams, type PyqExam } from "@/lib/previous-questions-data";
-import { allSubjects } from "@/lib/subjects-data";
+import type { Subject } from "@/lib/subjects-data";
 
 export type PyqFilterKey = "year" | "organization" | "post" | "exam" | "subject";
 export type PyqFilters = Record<PyqFilterKey, string>;
@@ -70,12 +70,15 @@ export type FilterOptions = {
 };
 
 // প্রতিটি ফিল্টারের অপশন বাকি ফিল্টারগুলোর সাথে মিলিয়ে বের করা (ফিল্টারগুলো পরস্পর-সংযুক্ত)
-export function getFilterOptions(filters: PyqFilters): FilterOptions {
+export function getFilterOptions(
+  filters: PyqFilters,
+  subjects: Subject[] = [],
+): FilterOptions {
   const years = new Set<number>();
   const organizations = new Set<string>();
   const posts = new Set<string>();
   const exams: PyqExam[] = [];
-  const subjects = new Set<string>();
+  const availableSubjects = new Set<string>();
 
   for (const exam of pyqExams) {
     if (matches(exam, filters, "year")) years.add(exam.year);
@@ -83,7 +86,7 @@ export function getFilterOptions(filters: PyqFilters): FilterOptions {
     if (matches(exam, filters, "post")) posts.add(exam.post);
     if (matches(exam, filters, "exam")) exams.push(exam);
     if (matches(exam, filters, "subject")) {
-      subjectsByExam.get(exam.id)?.forEach((slug) => subjects.add(slug));
+      subjectsByExam.get(exam.id)?.forEach((slug) => availableSubjects.add(slug));
     }
   }
 
@@ -92,7 +95,9 @@ export function getFilterOptions(filters: PyqFilters): FilterOptions {
     organizations: examTypes.filter((org) => organizations.has(org)),
     posts: Array.from(posts).sort((a, b) => a.localeCompare(b, "bn")),
     exams: sortExams(exams),
-    subjects: allSubjects.map((s) => s.slug).filter((slug) => subjects.has(slug)),
+    subjects: subjects
+      .map((s) => s.slug)
+      .filter((slug) => availableSubjects.has(slug)),
   };
 }
 

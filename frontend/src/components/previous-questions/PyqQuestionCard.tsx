@@ -8,7 +8,7 @@ import { toBanglaDigits } from "@/lib/format";
 import { getFrequency, optionLabels } from "@/lib/mcq";
 import type { QuestionSource } from "@/lib/previous-questions-data";
 import { toBanglaNumber } from "@/lib/pricing";
-import { getSubject, getTopicRef } from "@/lib/subjects-data";
+import { useSubjectsData } from "@/lib/api/subjects-store";
 
 type Props = {
   question: ExamQuestion;
@@ -37,6 +37,7 @@ export function PyqQuestionCard({
   onReport,
   onNeedLogin,
 }: Props) {
+  const { getSubject, getTopicRef } = useSubjectsData();
   const frequency = getFrequency(sources.length);
   const topicRef = getTopicRef(q.subjectSlug, q.topicSlug);
 

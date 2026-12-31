@@ -21,7 +21,6 @@ import {
   X,
 } from "lucide-react";
 import { baseLinks, memberLinks } from "@/lib/nav";
-import { demoAccount } from "@/lib/dashboard-data";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import { useAuthPreview } from "@/components/providers/AuthPreviewProvider";
 import { useNotifications } from "@/lib/useNotifications";
@@ -40,7 +39,7 @@ export function Navbar() {
   const { isDark, toggleTheme } = useTheme();
   const { isLoggedIn, login, logout, name } = useAuthPreview();
   const { unreadCount } = useNotifications(isLoggedIn);
-  const displayName = name || demoAccount.name;
+  const displayName = name || "স্টুডেন্ট";
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);

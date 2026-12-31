@@ -15,8 +15,9 @@ type AuthPreviewValue = {
   isLoggedIn: boolean;
   isAdmin: boolean;
   isReady: boolean;
-  // সেশনে থাকা ব্যবহারকারীর নাম ও রোল
+  // সেশনে থাকা ব্যবহারকারীর নাম, ইমেইল ও রোল
   name: string;
+  email: string;
   role: string;
   // লগইন/রেজিস্ট্রেশন সফল হলে স্টেট হালনাগাদ করতে
   refresh: () => Promise<void>;
@@ -32,14 +33,14 @@ const AuthPreviewContext = createContext<AuthPreviewValue | null>(null);
 // ডেমো localStorage-ভিত্তিক প্রিভিউ মোডের পরিবর্তে এখন সার্ভারের সেশনই নির্দেশক।
 export function AuthPreviewProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const [user, setUser] = useState<{ name: string; role: string } | null>(null);
+  const [user, setUser] = useState<{ name: string; email: string; role: string } | null>(null);
   const [isReady, setIsReady] = useState(false);
 
   const refresh = useCallback(async () => {
     const session = await getSession();
     setUser(
       session
-        ? { name: session.user.name, role: session.user.role ?? "user" }
+        ? { name: session.user.name, email: session.user.email, role: session.user.role ?? "user" }
         : null,
     );
   }, []);
@@ -51,7 +52,7 @@ export function AuthPreviewProvider({ children }: { children: React.ReactNode })
         if (!active) return;
         setUser(
           session
-            ? { name: session.user.name, role: session.user.role ?? "user" }
+            ? { name: session.user.name, email: session.user.email, role: session.user.role ?? "user" }
             : null,
         );
       })
@@ -79,6 +80,7 @@ export function AuthPreviewProvider({ children }: { children: React.ReactNode })
         isAdmin: user?.role === "super_admin" || user?.role === "content_admin",
         isReady,
         name: user?.name ?? "",
+        email: user?.email ?? "",
         role: user?.role ?? "guest",
         refresh,
         login,

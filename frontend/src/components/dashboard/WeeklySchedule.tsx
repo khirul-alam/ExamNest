@@ -6,13 +6,14 @@ import { useState } from "react";
 import { CalendarDays } from "lucide-react";
 import { DashboardCard } from "./DashboardCard";
 import {
+  buildScheduleOptions,
   getItemHref,
   getItemLabel,
-  scheduleOptions,
   weekDays,
   type DayKey,
   type Schedule,
 } from "@/lib/study-schedule";
+import { useSubjectsData } from "@/lib/api/subjects-store";
 
 type Props = {
   schedule: Schedule;
@@ -22,6 +23,8 @@ type Props = {
 
 export function WeeklySchedule({ schedule, todayKey, onChange }: Props) {
   const [editing, setEditing] = useState(false);
+  const { allSubjects } = useSubjectsData();
+  const scheduleOptions = buildScheduleOptions(allSubjects);
 
   // একটি দিনে কোনো বিষয় বা কাজ যোগ বা বাদ দেওয়া
   const toggle = (day: DayKey, id: string) => {
@@ -89,10 +92,10 @@ export function WeeklySchedule({ schedule, todayKey, onChange }: Props) {
                   {items.map((id) => (
                     <Link
                       key={id}
-                      href={getItemHref(id)}
+                      href={getItemHref(id, allSubjects)}
                       className="rounded-full border border-border bg-card px-2 py-0.5 text-xs hover:border-primary hover:text-primary"
                     >
-                      {getItemLabel(id)}
+                      {getItemLabel(id, allSubjects)}
                     </Link>
                   ))}
                 </div>

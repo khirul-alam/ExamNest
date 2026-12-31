@@ -2,26 +2,51 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Building2, CheckCircle2, Crown, Lock, Mail, User } from "lucide-react";
 import { FormField } from "@/components/auth/FormField";
 import { PasswordStrength } from "@/components/auth/PasswordStrength";
 import { SubmitButton } from "@/components/auth/SubmitButton";
-import { demoAccount } from "@/lib/dashboard-data";
+import { useAuthPreview } from "@/components/providers/AuthPreviewProvider";
+import { apiFetch } from "@/lib/api/client";
 import { examTypes } from "@/lib/previous-questions-data";
 import { toBanglaNumber } from "@/lib/pricing";
 import { changePasswordSchema, profileSchema } from "@/lib/profile-validation";
+import { usePremiumStatus } from "@/lib/usePremiumStatus";
 import { useSimpleForm } from "@/lib/useSimpleForm";
 
 export function ProfileView() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [changing, setChanging] = useState(false);
   const [passwordChanged, setPasswordChanged] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+
+  const { isLoggedIn, name, email } = useAuthPreview();
+  const { premium, loaded } = usePremiumStatus();
+
+  const planLabel = premium
+    ? premium.isPremium
+      ? "প্রিমিয়াম অ্যাকাউন্ট"
+      : premium.isTrial
+        ? "ফ্রি ট্রায়াল"
+        : "ফ্রি প্ল্যান"
+    : "লোড হচ্ছে…";
+
+  const trialPercent = premium
+    ? premium.isPremium
+      ? 100
+      : premium.isTrial
+        ? Math.round(Math.max(0, Math.min(1, (premium.daysLeft ?? 0) / 7)) * 100)
+        : 0
+    : 0;
+
+  const trialDaysLeft = premium?.isTrial ? (premium.daysLeft ?? 0) : null;
 
   const profile = useSimpleForm(
     {
-      name: demoAccount.name,
+      name: isLoggedIn ? name : "স্টুডেন্ট",
       phone: "",
       institution: "",
       targetExam: "",
@@ -30,50 +55,79 @@ export function ProfileView() {
     profileSchema,
   );
 
+  // সেশন লোড হলে সঠিক নাম প্রোফাইল ফর্মে বসবে (প্রথম render-এ শুধু নাম বসে থাকে)
+  useEffect(() => {
+    if (isLoggedIn && name) {
+      profile.setValue("name", name);
+    }
+  }, [isLoggedIn, name]);
+
   const password = useSimpleForm(
     { currentPassword: "", newPassword: "", confirmPassword: "" },
     changePasswordSchema,
   );
 
-  const handleProfileSubmit = (e: React.FormEvent) => {
+  const handleProfileSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaved(false);
+    setSaveError(null);
     if (!profile.validate()) return;
+    if (!isLoggedIn) {
+      setSaveError("প্রোফাইল সংরক্ষণ করতে প্রথমে লগইন করুন");
+      return;
+    }
     setSaving(true);
-    // TODO: ব্যাকএন্ড তৈরি হলে এখানে প্রোফাইল হালনাগাদের API কল হবে
-    setTimeout(() => {
-      setSaving(false);
-      setSaved(true);
-    }, 500);
+    // সেশন নাম আপডেট (Better Auth update-user)। ফর্মের বাকি ফিল্ড এখনো শুধু যাচাই-উইজার্ড।
+    const result = await apiFetch("/auth/update-user", {
+      method: "POST",
+      body: { name: profile.values.name },
+    });
+    setSaving(false);
+    if (!result.ok) {
+      setSaveError(result.message || "সংরক্ষণ করা যায়নি");
+      return;
+    }
+    setSaved(true);
   };
 
-  const handlePasswordSubmit = (e: React.FormEvent) => {
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setPasswordChanged(false);
+    setPasswordError(null);
     if (!password.validate()) return;
+    if (!isLoggedIn) {
+      setPasswordError("পাসওয়ার্ড বদলাতে প্রথমে লগইন করুন");
+      return;
+    }
     setChanging(true);
-    // TODO: Better Auth দিয়ে পাসওয়ার্ড পরিবর্তন হবে
-    setTimeout(() => {
-      setChanging(false);
-      setPasswordChanged(true);
-      password.setValue("currentPassword", "");
-      password.setValue("newPassword", "");
-      password.setValue("confirmPassword", "");
-    }, 500);
+    const result = await apiFetch("/auth/change-password", {
+      method: "POST",
+      body: {
+        currentPassword: password.values.currentPassword,
+        newPassword: password.values.newPassword,
+      },
+    });
+    setChanging(false);
+    if (!result.ok) {
+      setPasswordError(result.message || "পাসওয়ার্ড বদলানো যায়নি");
+      return;
+    }
+    setPasswordChanged(true);
+    password.setValue("currentPassword", "");
+    password.setValue("newPassword", "");
+    password.setValue("confirmPassword", "");
   };
-
-  const trialPercent = Math.round(
-    (demoAccount.trialDaysLeft / demoAccount.trialDaysTotal) * 100,
-  );
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-6">
       <div className="mb-6">
         <h1 className="font-display text-2xl font-bold">প্রোফাইল</h1>
         <p className="text-sm text-muted-foreground">আপনার ব্যক্তিগত তথ্য ও নিরাপত্তা</p>
-        <p className="mt-2 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-xs">
-          ব্যাকএন্ড যুক্ত হওয়ার আগে পরিবর্তনগুলো আসলে সংরক্ষিত হয় না, শুধু ফর্ম যাচাই দেখা যায়।
-        </p>
+        {!isLoggedIn && (
+          <p className="mt-2 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-xs">
+            লগইন না করে তথ্য দেখা যাচ্ছে; সংরক্ষণ করতে লগইন করুন।
+          </p>
+        )}
       </div>
 
       {/* সাবস্ক্রিপশন */}
@@ -82,8 +136,10 @@ export function ProfileView() {
           <div>
             <h2 className="font-semibold">সাবস্ক্রিপশন</h2>
             <p className="text-sm text-muted-foreground">
-              বর্তমান প্ল্যান: <strong className="text-foreground">{demoAccount.planName}</strong> · আর{" "}
-              {toBanglaNumber(demoAccount.trialDaysLeft)} দিন বাকি
+              বর্তমান প্ল্যান: <strong className="text-foreground">{planLabel}</strong>
+              {trialDaysLeft !== null &&
+                loaded &&
+                ` · আর ${toBanglaNumber(trialDaysLeft)} দিন বাকি`}
             </p>
           </div>
           <Link
@@ -127,7 +183,7 @@ export function ProfileView() {
             />
             <input
               id="email"
-              value={demoAccount.email}
+              value={email}
               readOnly
               className="w-full cursor-not-allowed rounded-lg border border-border bg-muted py-2.5 pl-9 pr-3 text-sm text-muted-foreground"
             />
@@ -193,9 +249,10 @@ export function ProfileView() {
 
         {saved && (
           <p className="flex items-center gap-1.5 text-sm text-emerald-600">
-            <CheckCircle2 size={15} /> তথ্য যাচাই সফল (ডেমো: এখনও সংরক্ষিত হয়নি)
+            <CheckCircle2 size={15} /> নাম সংরক্ষণ হয়েছে; বাকি ফিল্ডগুলো এখনো শুধু যাচাই করা
           </p>
         )}
+        {saveError && <p className="text-sm text-rose-600">{saveError}</p>}
         <SubmitButton loading={saving}>তথ্য সংরক্ষণ করুন</SubmitButton>
       </form>
 
@@ -241,9 +298,10 @@ export function ProfileView() {
 
         {passwordChanged && (
           <p className="flex items-center gap-1.5 text-sm text-emerald-600">
-            <CheckCircle2 size={15} /> যাচাই সফল (ডেমো: পাসওয়ার্ড আসলে বদলায়নি)
+            <CheckCircle2 size={15} /> পাসওয়ার্ড পরিবর্তন করা হয়েছে
           </p>
         )}
+        {passwordError && <p className="text-sm text-rose-600">{passwordError}</p>}
         <SubmitButton loading={changing}>পাসওয়ার্ড বদলান</SubmitButton>
       </form>
     </div>

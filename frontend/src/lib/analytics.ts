@@ -2,7 +2,7 @@
 import type { Attempt } from "@/lib/attempts";
 import { getQuestionById, questionPool } from "@/lib/exam-data";
 import { evaluate, MARK_CORRECT, MARK_WRONG, PASS_PERCENT } from "@/lib/exam-utils";
-import { allSubjects, getSubject } from "@/lib/subjects-data";
+import type { Subject } from "@/lib/subjects-data";
 
 // বিশ্লেষণের নিয়ম: কোনো বিষয়কে শক্তিশালী বা দুর্বল বলার আগে ন্যূনতম এতগুলো প্রশ্নের উত্তর লাগবে
 export const MIN_ANSWERED_FOR_ANALYSIS = 10;
@@ -126,7 +126,7 @@ type Accumulator = {
   skipped: number;
 };
 
-export function computeSubjectStats(attempts: Attempt[]): SubjectStat[] {
+export function computeSubjectStats(attempts: Attempt[], subjects: Subject[] = []): SubjectStat[] {
   const history = getQuestionHistory(attempts);
   const accumulators = new Map<string, Accumulator>();
 
@@ -171,7 +171,7 @@ export function computeSubjectStats(attempts: Attempt[]): SubjectStat[] {
     }
   });
 
-  return allSubjects
+  return subjects
     .map((subject) => {
       const totalMcq = questionPool.filter((q) => q.subjectSlug === subject.slug).length;
       const acc = accumulators.get(subject.slug) ?? {
@@ -228,6 +228,7 @@ export function getRecommendations(
   stats: SubjectStat[],
   history: QuestionHistory,
   attemptCount: number,
+  getSubjectName?: (slug: string) => string | undefined,
 ): Recommendation[] {
   const result: Recommendation[] = [];
 
@@ -248,7 +249,7 @@ export function getRecommendations(
     result.push({
       id: `weak-${stat.subjectSlug}`,
       kind: "weak",
-      title: `${getSubject(stat.subjectSlug)?.name ?? "বিষয়"} — দুর্বলতা কাটান`,
+      title: `${getSubjectName?.(stat.subjectSlug) ?? "বিষয়"} — দুর্বলতা কাটান`,
       reason: `এই বিষয়ে আপনার সঠিক উত্তরের হার ${stat.accuracy}%`,
       questionIds: ordered,
       durationMin: estimateDurationMin(ordered.length),

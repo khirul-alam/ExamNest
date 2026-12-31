@@ -2,18 +2,22 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { CheckCircle2, Crown, Loader2, ShoppingCart } from "lucide-react";
+import { ArrowRight, CheckCircle2, Crown, Loader2, ShoppingCart } from "lucide-react";
 import { RequireLogin } from "@/components/auth/RequireLogin";
 import { apiFetch } from "@/lib/api/client";
 import { formatTaka, premiumPlans } from "@/lib/pricing";
+
+type Provider = { id: string; label: string };
 
 type Order = {
   providerOrderId: string;
   planId: string;
   amount: number;
   status: string;
+  provider: string;
+  checkoutUrl: string | null;
 };
 
 const VALID_PLAN_IDS = ["1m", "3m", "6m", "12m"];
@@ -26,28 +30,29 @@ function labelForPlanId(planId: string): string {
 function CheckoutBody() {
   const searchParams = useSearchParams();
   const rawPlan = searchParams.get("plan") ?? "";
-  const planId = rawPlan.startsWith("premium-")
-    ? rawPlan.slice("premium-".length)
-    : rawPlan;
+  const planId = rawPlan.startsWith("premium-") ? rawPlan.slice("premium-".length) : rawPlan;
   const valid = VALID_PLAN_IDS.includes(planId);
 
   const [order, setOrder] = useState<Order | null>(null);
+  const [providers, setProviders] = useState<Provider[]>([]);
+  const [selectedProvider, setSelectedProvider] = useState<string | null>(null);
   const [liveLabel, setLiveLabel] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!valid) return;
     setCreating(true);
-    apiFetch<Order>("/api/payments/orders", { method: "POST", body: { planId } })
+    apiFetch<Order>("/api/payments/orders", {
+      method: "POST",
+      body: { planId, provider: selectedProvider ?? undefined },
+    })
       .then((res) => {
         if (res.ok) setOrder(res.data);
-        else setError(res.message);
+        else setError(res.message || "অর্ডার তৈরি করতে সমস্যা হয়েছে");
       })
       .finally(() => setCreating(false));
 
-    // live দাম/লেবেল DB থেকে (admin Settings-এ বদলালে সেটা দেখায়)
     apiFetch<{ items: { id: string; label: string }[] }>("/api/public/plans")
       .then((res) => {
         if (res.ok) {
@@ -56,19 +61,45 @@ function CheckoutBody() {
         }
       })
       .catch(() => {});
-  }, [planId, valid]);
 
-  const pay = async () => {
-    if (!order) return;
-    setConfirming(true);
+    apiFetch<Provider[]>("/api/payments/providers").then((res) => {
+      if (res.ok) setProviders(res.data);
+    });
+  }, [planId, valid, selectedProvider]);
+
+  const handlePay = async (provider: string) => {
+    setSelectedProvider(provider);
+    setCreating(true);
     setError(null);
-    const res = await apiFetch<Order>(
-      `/api/payments/orders/${order.providerOrderId}/confirm-mock`,
-      { method: "POST" },
-    );
-    if (res.ok) setOrder(res.data);
-    else setError(res.message);
-    setConfirming(false);
+    try {
+      const res = await apiFetch<Order>("/api/payments/orders", {
+        method: "POST",
+        body: { planId, provider },
+      });
+      if (!res.ok) {
+        setError("message" in res ? res.message : "অর্ডার তৈরি করতে সমস্যা হয়েছে");
+        return;
+      }
+      const created = res.data;
+      if (provider === "mock") {
+        // ডেভেলপমেন্ট মক: সরাসরি পরিশোধিত হিসেবে চিহ্নিত
+        const confirmRes = await apiFetch<Order>(
+          `/api/payments/orders/${created.providerOrderId}/confirm-mock`,
+          { method: "POST" },
+        );
+        if (confirmRes.ok) setOrder(confirmRes.data);
+        else setError(confirmRes.message || "পেমেন্ট কনফার্ম করতে সমস্যা হয়েছে");
+      } else if (created.checkoutUrl) {
+        // আসল গেটওয়ে: ব্যবহারকারীকে গেটওয়ে চেকআউটে পাঠানো হয়
+        window.location.href = created.checkoutUrl;
+      } else {
+        setError("গেটওয়ে চেকআউট URL পাওয়া যায়নি");
+      }
+    } catch {
+      setError("পেমেন্ট শুরু করতে সমস্যা হয়েছে");
+    } finally {
+      setCreating(false);
+    }
   };
 
   const planLabel = liveLabel ?? labelForPlanId(planId);
@@ -107,7 +138,7 @@ function CheckoutBody() {
           </span>
         </div>
         <div className="mt-2 flex items-center justify-between">
-          <span className="text-sm text-muted-foreground">মোট প্রদেয়</span>
+          <span className="text-sm text-muted-foreground">মোট প্রদேய</span>
           <span className="font-display text-2xl font-bold text-primary">
             {order ? formatTaka(order.amount) : "…"}
           </span>
@@ -118,6 +149,27 @@ function CheckoutBody() {
             <span className="font-mono">{order.providerOrderId}</span>
           </div>
         )}
+      </div>
+
+      <div className="mt-6">
+        <div className="mb-3 text-sm font-medium text-muted-foreground">পেমেন্ট পদ্ধতি বেছে নিন</div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {providers.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              disabled={creating || paid}
+              onClick={() => handlePay(p.id)}
+              className={`rounded-lg border px-4 py-3 text-sm font-medium transition ${
+                selectedProvider === p.id
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "bg-card text-foreground border-input hover:bg-accent hover:text-accent-foreground"
+              }`}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {error && (
@@ -153,17 +205,18 @@ function CheckoutBody() {
       ) : (
         <button
           type="button"
-          onClick={pay}
-          disabled={!order || confirming || creating}
+          onClick={() => selectedProvider && handlePay(selectedProvider)}
+          disabled={!order || creating || !selectedProvider}
           className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {(creating || confirming) && <Loader2 size={16} className="animate-spin" />}
-          {confirming ? "পেমেন্ট হচ্ছে…" : "এখনই পেমেন্ট করুন"}
+          {(creating) && <Loader2 size={16} className="animate-spin" />}
+          <ArrowRight size={16} /> {selectedProvider ? "এখন পেমেন্ট করুন" : "পেমেন্ট পদ্ধতি বেছে নিন"}
         </button>
       )}
 
       <p className="mt-4 text-center text-xs text-muted-foreground">
-        ডেভেলপমেন্ট মোড: পেমেন্ট মকভাবে কনফার্ম হয়; আসল গেটওয়ে (bKash/SSLCommerz) সংযোগের পর এই স্টেপটি বদলে যাবে।
+        মক বিকল্পটি শুধু ডেভেলপমেন্টের জন্য। আসল গেটওয়ে (bKash/নগদ) সংযোগের জন্য
+        এনভায়রনমেন্ট ভেরিয়েবল কনফিগার করতে হবে।
       </p>
     </div>
   );
@@ -173,15 +226,7 @@ export default function CheckoutPage() {
   return (
     <div className="mx-auto max-w-lg px-4 py-16">
       <RequireLogin title="পেমেন্ট করতে লগইন করুন">
-        <Suspense
-          fallback={
-            <div className="flex justify-center py-24">
-              <Loader2 className="animate-spin text-primary" />
-            </div>
-          }
-        >
-          <CheckoutBody />
-        </Suspense>
+        <CheckoutBody />
       </RequireLogin>
     </div>
   );

@@ -9,20 +9,21 @@ import { useStudyProgress } from "@/components/providers/StudyProgressPreviewPro
 import { loadLastTopic, type LastTopic } from "@/lib/last-topic";
 import { toBanglaNumber } from "@/lib/pricing";
 import { getSubjectProgress } from "@/lib/subject-progress";
-import { allSubjects, getTopicRef } from "@/lib/subjects-data";
+import { useSubjectsData } from "@/lib/api/subjects-store";
 
 export function ContinueLearningCard() {
+  const { allSubjects, getTopicRef, isReady } = useSubjectsData();
   const progress = useStudyProgress();
   const [last, setLast] = useState<LastTopic | null>(null);
   const [ready, setReady] = useState(false);
 
   // শেষ খোলা টপিক ব্রাউজার থেকে পড়া
   useEffect(() => {
-    setLast(loadLastTopic());
+    setLast(loadLastTopic(getTopicRef));
     setReady(true);
   }, []);
 
-  if (!ready) {
+  if (!ready || !isReady) {
     return (
       <DashboardCard title="পড়া চালিয়ে যান" icon={BookOpen}>
         <p className="text-sm text-muted-foreground">লোড হচ্ছে...</p>

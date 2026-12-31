@@ -51,13 +51,12 @@ import {
   getStreakCells,
   getStreakInfo,
 } from "@/lib/dashboard-metrics";
-import { demoAccount } from "@/lib/dashboard-data";
 import { sessionFromQuestionIds } from "@/lib/custom-test";
 import { daysUntil, formatBanglaDate } from "@/lib/format";
 import { jobItems } from "@/lib/jobs-data";
 import { toBanglaNumber } from "@/lib/pricing";
 import { getTodayDayKey, weekDays } from "@/lib/study-schedule";
-import { allSubjects, getSubject } from "@/lib/subjects-data";
+import { useSubjectsData } from "@/lib/api/subjects-store";
 import { useAuthPreview } from "@/components/providers/AuthPreviewProvider";
 import { useAttempts } from "@/lib/useAttempts";
 import { useMyRank } from "@/lib/useMyRank";
@@ -96,18 +95,22 @@ export function DashboardView() {
   const { premium } = usePremiumStatus();
   const auth = useAuthPreview();
   const today = useToday();
+  const { allSubjects, getSubject } = useSubjectsData();
   const { goal, update: updateGoal } = useDailyGoal();
-  const { schedule, update: updateSchedule } = useSchedule();
+  const { schedule, update: updateSchedule } = useSchedule(allSubjects);
   const startSession = useStartSession();
 
   const todayIso = today ? dateKey(today) : null;
 
   const history = useMemo(() => getQuestionHistory(attempts), [attempts]);
   const overview = useMemo(() => getOverview(attempts), [attempts]);
-  const subjectStats = useMemo(() => computeSubjectStats(attempts), [attempts]);
+  const subjectStats = useMemo(
+    () => computeSubjectStats(attempts, allSubjects),
+    [attempts, allSubjects],
+  );
   const recommendations = useMemo(
-    () => getRecommendations(subjectStats, history, attempts.length),
-    [subjectStats, history, attempts.length],
+    () => getRecommendations(subjectStats, history, attempts.length, (slug) => getSubject(slug)?.name),
+    [subjectStats, history, attempts.length, allSubjects],
   );
   // ইতিহাস নতুন থেকে পুরনো ক্রমে দেখানো হয়
   const recentFirst = useMemo(() => [...attempts].reverse(), [attempts]);
@@ -128,7 +131,7 @@ export function DashboardView() {
   const answeredToday = getAnsweredOn(attempts, todayIso);
   const goalRemaining = Math.max(0, goal - answeredToday);
   const cells = getStreakCells(streak.activeDays, todayIso);
-  const badges = getBadges(studyProgress.isCompleted);
+  const badges = getBadges(studyProgress.isCompleted, allSubjects);
 
   // সংরক্ষিত (বুকমার্ক করা) টপিকের সংখ্যা
   const savedTopics = allSubjects.reduce(
@@ -171,7 +174,7 @@ export function DashboardView() {
     urgentJobs,
     streakCurrent: streak.current,
     streakAtRisk: streak.current > 0 && !streak.activeToday,
-  });
+  }, allSubjects);
 
   // প্রশ্নের তালিকা নিয়ে অনুশীলন শুরু (সাধারণ মোডে, ফুলস্ক্রিন ছাড়া)
   const startPractice = (title: string, ids: string[]) => {
@@ -235,7 +238,7 @@ export function DashboardView() {
     <div className="mx-auto max-w-7xl px-4 py-6">
       <div className="mb-6">
         <h1 className="font-display text-2xl font-bold">
-          স্বাগতম, {auth.isLoggedIn ? auth.name || demoAccount.name : demoAccount.name}
+          স্বাগতম, {auth.isLoggedIn ? auth.name || "স্টুডেন্ট" : "অতিথি"}
         </h1>
         <p className="text-sm text-muted-foreground">{todayLabel}</p>
         <p className="mt-2 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-xs">

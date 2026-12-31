@@ -13,11 +13,8 @@ import { sessionFromQuestionIds } from "@/lib/custom-test";
 import { getQuestionById } from "@/lib/exam-data";
 import { getQuestionSources } from "@/lib/previous-questions-data";
 import { toBanglaNumber } from "@/lib/pricing";
+import { useSubjectsData } from "@/lib/api/subjects-store";
 import {
-  allSubjects,
-  getSubject,
-  getTopicPlacements,
-  getTopicRecord,
   type Chapter,
   type Subject,
   type Topic,
@@ -40,32 +37,6 @@ type SavedTopic =
 const SAVED_PRACTICE_MAX = 30;
 const ALL = "all";
 
-// একটি সংরক্ষিত টপিক এখন শিক্ষার্থী পড়তে পারে কিনা যাচাই করে
-function resolveSavedTopic(slug: string): SavedTopic {
-  const refs = allSubjects.flatMap((subject) =>
-    subject.chapters.flatMap((chapter) =>
-      chapter.topics.filter((t) => t.slug === slug).map((topic) => ({ subject, chapter, topic })),
-    ),
-  );
-
-  if (refs.length > 0) {
-    // একাধিক বিষয়ে থাকলে মূল সংযোগের অধ্যায়, নইলে প্রথমটি
-    const primaryChapter = getTopicPlacements(slug).find((p) => p.placement.primary)?.chapter.slug;
-    const ref = refs.find((r) => r.chapter.slug === primaryChapter) ?? refs[0];
-    return { kind: "available", slug, ...ref };
-  }
-
-  const record = getTopicRecord(slug);
-  const place = getTopicPlacements(slug)[0];
-  return {
-    kind: "unavailable",
-    slug,
-    name: record?.name ?? "মুছে ফেলা টপিক",
-    context: place ? `${place.subject.name} · ${place.chapter.name}` : "",
-    reason: record?.status === "closed" ? "closed" : "other",
-  };
-}
-
 export function BookmarksView({ initialTab = "topics" }: Props) {
   const questionProgress = useQuestionProgress();
   const { attempts } = useAttempts();
@@ -81,15 +52,75 @@ export function BookmarksView({ initialTab = "topics" }: Props) {
     refresh
   } = useBookmarks();
 
+  const { allSubjects, getSubject, getTopicRecord, getTopicPlacements, isReady } = useSubjectsData();
+
   const [tab, setTab] = useState<Tab>(initialTab);
   const [subjectFilter, setSubjectFilter] = useState(ALL);
   const [reportTarget, setReportTarget] = useState<string | null>(null);
   const [topicsLoading, setTopicsLoading] = useState(true);
+  const [resolvedTopics, setResolvedTopics] = useState<Record<string, SavedTopic>>({});
+
+  // লাইভ ডাটা পৌঁছে এলে প্রতিটি সংরক্ষিত টপিক এখন পড়া যাচ্ছে কিনা যাচাই করা হয়
+  useEffect(() => {
+    if (!isReady) return;
+    let cancelled = false;
+
+    if (bookmarkedTopicSlugs.length === 0) {
+      setResolvedTopics({});
+      setTopicsLoading(false);
+      return;
+    }
+
+    setTopicsLoading(true);
+    void (async () => {
+      const resolve = async (slug: string): Promise<SavedTopic> => {
+        const refs = allSubjects.flatMap((subject) =>
+          subject.chapters.flatMap((chapter) =>
+            chapter.topics.filter((t) => t.slug === slug).map((topic) => ({ subject, chapter, topic })),
+          ),
+        );
+
+        if (refs.length > 0) {
+          // একাধিক বিষয়ে থাকলে মূল সংযোগের অধ্যায়, নইলে প্রথমটি
+          const placements = await getTopicPlacements(slug);
+          const primaryChapter = placements.find((p) => p.primary)?.chapterSlug;
+          const ref = refs.find((r) => r.chapter.slug === primaryChapter) ?? refs[0];
+          return { kind: "available", slug, ...ref };
+        }
+
+        const [record, places] = await Promise.all([getTopicRecord(slug), getTopicPlacements(slug)]);
+        const place = places[0];
+        const entry = allSubjects
+          .flatMap((subject) => subject.chapters.map((chapter) => ({ subject, chapter })))
+          .find((c) => c.chapter.slug === place?.chapterSlug);
+        return {
+          kind: "unavailable",
+          slug,
+          name: record?.name ?? "মুছে ফেলা টপিক",
+          context: entry ? `${entry.subject.name} · ${entry.chapter.name}` : "",
+          reason: record?.status === "closed" ? "closed" : "other",
+        };
+      };
+
+      const results = await Promise.all(bookmarkedTopicSlugs.map(resolve));
+      if (cancelled) return;
+      setResolvedTopics(Object.fromEntries(results.map((item) => [item.slug, item])));
+      setTopicsLoading(false);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isReady, bookmarkedTopicSlugs, allSubjects, getTopicRecord, getTopicPlacements]);
 
   // সংরক্ষিত টপিক: সবচেয়ে নতুন সংরক্ষণ আগে, বন্ধ বা লুকানো টপিকসহ
-  const savedTopics = useMemo(() =>
-    [...bookmarkedTopicSlugs].reverse().map(resolveSavedTopic),
-    [bookmarkedTopicSlugs]
+  const savedTopics = useMemo(
+    () =>
+      [...bookmarkedTopicSlugs]
+        .reverse()
+        .map((slug) => resolvedTopics[slug])
+        .filter((item): item is SavedTopic => item !== undefined),
+    [bookmarkedTopicSlugs, resolvedTopics]
   );
   const unavailableCount = savedTopics.filter((t) => t.kind === "unavailable").length;
 
@@ -107,7 +138,7 @@ export function BookmarksView({ initialTab = "topics" }: Props) {
       if (question) slugs.add(question.subjectSlug);
     }
     return allSubjects.filter((subject) => slugs.has(subject.slug));
-  }, [savedQuestionIds]);
+  }, [savedQuestionIds, allSubjects]);
 
   // বাছা বিষয়ের প্রশ্ন সব বুকমার্ক মুছে গেলে ফিল্টার নিজে "সব"-তে ফেরে
   const effectiveFilter = subjectOptions.some((s) => s.slug === subjectFilter)
@@ -180,7 +211,11 @@ export function BookmarksView({ initialTab = "topics" }: Props) {
 
       {/* সংরক্ষিত টপিক */}
       {tab === "topics" &&
-        (savedTopics.length === 0 ? (
+        (!isReady || (topicsLoading && bookmarkedTopicSlugs.length > 0) ? (
+          <div className="flex justify-center py-16">
+            <Loader2 className="animate-spin text-primary" />
+          </div>
+        ) : savedTopics.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border bg-card p-10 text-center">
             <p className="mb-3 text-sm text-muted-foreground">
               এখনও কোনো টপিক বুকমার্ক করা হয়নি।

@@ -5,7 +5,14 @@ import { notFound } from "next/navigation";
 import { ExamRunner } from "@/components/exam/ExamRunner";
 import { getModelTest } from "@/lib/exam-data";
 import { getSubjectModelTest } from "@/lib/subject-model-test";
-import { getSubject, getTopicRef } from "@/lib/subjects-data";
+import { getApiSubjectCards, subjectsFromCards } from "@/lib/api/public-content";
+import type { Subject } from "@/lib/subjects-data";
+
+async function getLiveSubjects(): Promise<Subject[]> {
+  const result = await getApiSubjectCards();
+  if (!result.ok || !result.data) return [];
+  return subjectsFromCards(result.data.cards);
+}
 
 export const metadata: Metadata = { title: "পরীক্ষা" };
 
@@ -43,7 +50,8 @@ export default async function ExamPage({ searchParams }: Props) {
 
   // ?mode=model&subject=... হলে বিষয়ভিত্তিক মডেল টেস্ট
   if (params.mode === "model" && params.subject) {
-    const subject = getSubject(params.subject);
+    const subject = await getLiveSubjects()
+      .then((subjects) => subjects.find((s) => s.slug === params.subject));
     if (!subject) notFound();
 
     const modelTest = getSubjectModelTest(subject.slug);
@@ -81,13 +89,19 @@ export default async function ExamPage({ searchParams }: Props) {
   }
 
   // ?subject=...&topic=... হলে টপিকভিত্তিক অনুশীলন, নইলে সাধারণ MCQ পরীক্ষা
-  const ref =
-    params.subject && params.topic ? getTopicRef(params.subject, params.topic) : null;
+  const subjects = await getLiveSubjects();
+  const topicName =
+    params.subject && params.topic
+      ? subjects
+          .find((s) => s.slug === params.subject)
+          ?.chapters.flatMap((c) => c.topics)
+          .find((t) => t.slug === params.topic)?.name
+      : undefined;
 
   return (
     <ExamRunner
       key={`${params.subject ?? ""}/${params.topic ?? ""}`}
-      title={ref ? `${ref.topic.name} — টপিক পরীক্ষা` : "MCQ পরীক্ষা"}
+      title={topicName ? `${topicName} — টপিক পরীক্ষা` : "MCQ পরীক্ষা"}
       mode="practice"
       subject={params.subject}
       topic={params.topic}

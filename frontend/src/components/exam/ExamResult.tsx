@@ -18,7 +18,7 @@ import { toBanglaDigits } from "@/lib/format";
 import { optionLabels } from "@/lib/mcq";
 import { getQuestionSources } from "@/lib/previous-questions-data";
 import { toBanglaNumber } from "@/lib/pricing";
-import { getSubject, getTopicRef } from "@/lib/subjects-data";
+import { useSubjectsData } from "@/lib/api/subjects-store";
 
 export type FinishReason = "manual" | "time" | "violation";
 
@@ -41,6 +41,7 @@ const benchmarks = [
 type Filter = "all" | "wrong" | "skipped";
 
 export function ExamResult({ session, reason, finishedAt, onRetry }: Props) {
+  const { getSubject, getTopicRef } = useSubjectsData();
   const stats = evaluate(session);
   const [filter, setFilter] = useState<Filter>("all");
   const [reportTarget, setReportTarget] = useState<string | null>(null);

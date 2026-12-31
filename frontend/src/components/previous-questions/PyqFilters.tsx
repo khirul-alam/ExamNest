@@ -5,7 +5,7 @@ import { RotateCcw, Search } from "lucide-react";
 import { toBanglaDigits } from "@/lib/format";
 import { toBanglaNumber } from "@/lib/pricing";
 import { ALL, type FilterOptions, type PyqFilterKey, type PyqFilters } from "@/lib/pyq-filters";
-import { getSubject } from "@/lib/subjects-data";
+import { useSubjectsData } from "@/lib/api/subjects-store";
 
 type Props = {
   filters: PyqFilters;
@@ -33,6 +33,7 @@ export function PyqFilters({
   onSearch,
   onReset,
 }: Props) {
+  const { getSubject } = useSubjectsData();
   return (
     <div className="rounded-xl border border-border bg-card p-4">
       <div className="relative mb-3">

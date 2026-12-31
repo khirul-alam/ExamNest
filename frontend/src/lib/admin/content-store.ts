@@ -1,14 +1,9 @@
 // frontend/src/lib/admin/content-store.ts
-import { questionPool } from "@/lib/exam-data";
 import { subjects as baseSubjects } from "@/lib/landing-data";
 import { optionLabels } from "@/lib/mcq";
 import { getPyqExam, getQuestionSources } from "@/lib/previous-questions-data";
 import { toBanglaNumber } from "@/lib/pricing";
 import {
-  chapterRecords,
-  getTopicContent,
-  placements as seedPlacements,
-  topicLibrary,
   type ChapterRecord,
   type ContentStatus,
   type Placement,
@@ -154,28 +149,14 @@ export const LIMITS = {
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 
-// ---- প্রাথমিক ডেমো ডাটা ----
-
-const englishNames: Record<string, string> = {
-  "bangla-language-literature": "Bangla Language and Literature",
-  "english-language-literature": "English Language and Literature",
-  "bangladesh-affairs": "Bangladesh Affairs",
-  "international-affairs": "International Affairs",
-  "geography-environment": "Geography, Environment and Disaster Management",
-  "general-science": "General Science",
-  "computer-it": "Computer and Information Technology",
-  "mathematical-reasoning": "Mathematical Reasoning",
-  "mental-skills": "Mental Skills",
-  "ethics-governance": "Ethics, Values and Good Governance",
-};
+// ---- প্রাথমিক ডাটা (শুধু বিষয়, বাকি সব খালি) ----
 
 export function createSeed(): AdminContent {
-  const now = Date.now();
   return {
     subjects: baseSubjects.map((subject, index) => ({
       slug: subject.slug,
       name: subject.name,
-      nameEn: englishNames[subject.slug] ?? "",
+      nameEn: "",
       icon: subject.icon,
       color: subject.color,
       description: "",
@@ -183,43 +164,11 @@ export function createSeed(): AdminContent {
       active: true,
       order: index + 1,
     })),
-    chapters: chapterRecords.map((chapter) => ({ ...chapter })),
-    topics: topicLibrary.map((topic) => {
-      const content = getTopicContent("", topic.slug);
-      return {
-        slug: topic.slug,
-        name: topic.name,
-        status: topic.status,
-        closedReason: topic.closedReason,
-        important: content?.important ?? "",
-        content: content?.content ?? "",
-        shortcut: content?.shortcut ?? "",
-        bcsNote: content?.bcsNote ?? "",
-        updatedAt: now,
-      };
-    }),
-    placements: seedPlacements.map((placement) => ({ ...placement })),
-    // ডেমো ভান্ডার: শিক্ষার্থীর পরীক্ষার প্রশ্নগুলো এবং কোন পরীক্ষায় কত নম্বরে এসেছে
-    mcqs: questionPool.map((question) => ({
-      id: question.id,
-      text: question.text,
-      options: [...question.options],
-      correctIndex: question.correctIndex,
-      explanation: question.explanation,
-      bookReference: question.bookReference ?? "",
-      primarySubjectSlug: question.subjectSlug,
-      topicSlugs: [question.topicSlug],
-      difficulty: "" as Difficulty,
-      source: "",
-      tags: [],
-      examLinks: getQuestionSources(question.id).map((source) => ({
-        examId: source.exam.id,
-        order: source.order,
-      })),
-      status: "published" as ContentStatus,
-      createdAt: now,
-      updatedAt: now,
-    })),
+    chapters: [],
+    topics: [],
+    placements: [],
+    // ভান্ডার খালি: প্রশ্নগুলো এখন ব্যাকএন্ড থেকে আসবে
+    mcqs: [],
     history: [],
   };
 }
@@ -344,9 +293,9 @@ export function loadContent(): AdminContent | null {
     const raw = localStorage.getItem(CONTENT_KEY);
     if (!raw) return null;
     let data: unknown = JSON.parse(raw);
-    // MCQ ভান্ডারের আগের সংস্করণে সংরক্ষিত ডাটায় ডেমো MCQ বসিয়ে নেওয়া (আগের বিষয়-টপিকের কাজ থাকে)
+    // পুরনো সংস্করণের সংরক্ষিত ডাটায় MCQ ভান্ডারের অনুপস্থিতি ধরা যাবে
     if (isObj(data) && data.mcqs === undefined) {
-      data = { ...data, mcqs: createSeed().mcqs };
+      data = { ...data, mcqs: [] };
     }
     return isValidContent(data) ? data : null;
   } catch {

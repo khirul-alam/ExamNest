@@ -18,7 +18,7 @@ import {
   getQuestionHistory,
   getRecommendations,
 } from "@/lib/analytics";
-import { allSubjects } from "@/lib/subjects-data";
+import { useSubjectsData } from "@/lib/api/subjects-store";
 import { useAttempts } from "@/lib/useAttempts";
 
 // সেকশনের শিরোনাম (নম্বরসহ)
@@ -35,6 +35,7 @@ function SectionTitle({ number, title, subtitle }: { number: string; title: stri
 }
 
 export function ModelTestHub() {
+  const { allSubjects } = useSubjectsData();
   const { isLoggedIn, isReady } = useAuthPreview();
   const { attempts, ready } = useAttempts();
   const studyProgress = useStudyProgress();

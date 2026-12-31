@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Lock, Play } from "lucide-react";
 import { useStartSession } from "@/components/model-test/useStartSession";
+import { useSubjectsData } from "@/lib/api/subjects-store";
 import { getQuestionById } from "@/lib/exam-data";
 import { MARK_CORRECT, MARK_WRONG } from "@/lib/exam-utils";
 import { toBanglaDigits } from "@/lib/format";
@@ -21,7 +22,6 @@ import {
   type TimeChoice,
 } from "@/lib/pyq-exam";
 import { sortExams } from "@/lib/pyq-filters";
-import { allSubjects } from "@/lib/subjects-data";
 
 type Props = {
   canAct: boolean;
@@ -46,7 +46,6 @@ const organizations = examTypes.filter((org) => pyqExams.some((exam) => exam.org
 const pyqSubjectSlugs = new Set(
   previousQuestions.map((q) => q.subjectSlug),
 );
-const subjectOptions = allSubjects.filter((subject) => pyqSubjectSlugs.has(subject.slug));
 
 const chipClass = (active: boolean) =>
   `rounded-lg border py-2 text-sm transition-colors ${
@@ -58,6 +57,9 @@ const selectClass =
 
 export function PyqExamBuilder({ canAct, showLock }: Props) {
   const startSession = useStartSession();
+  const { allSubjects } = useSubjectsData();
+
+  const subjectOptions = allSubjects.filter((subject) => pyqSubjectSlugs.has(subject.slug));
 
   const [kind, setKind] = useState<BuilderKind>("single");
   const [examId, setExamId] = useState(sortedExams[0].id);
@@ -85,7 +87,15 @@ export function PyqExamBuilder({ canAct, showLock }: Props) {
     list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
 
   const handleStart = () => {
-    const session = buildPyqSession(input, { count: countChoice, time: timeChoice, shuffle: shuffleOn });
+    const input: BuilderInput = {
+      kind,
+      examId,
+      year,
+      organization,
+      pickedExamIds,
+      subject,
+    };
+    const session = buildPyqSession(input, { count: countChoice, time: timeChoice, shuffle: shuffleOn }, allSubjects);
     if (!session) {
       setError("এই নির্বাচনে কোনো প্রশ্ন পাওয়া যায়নি। অন্তত একটি পরীক্ষা বা বিষয় বেছে নিন।");
       return;

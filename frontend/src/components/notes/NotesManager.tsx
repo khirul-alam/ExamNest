@@ -6,20 +6,26 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pencil, Search, StickyNote, Trash2 } from "lucide-react";
 import { formatBanglaDate } from "@/lib/format";
 import { toBanglaNumber } from "@/lib/pricing";
-import { allSubjects } from "@/lib/subjects-data";
+import { useSubjectsData } from "@/lib/api/subjects-store";
 import { useNotes, type Note } from "@/lib/useNotes";
 
-// নোটের সাথে জুড়ে দেওয়ার জন্য টপিকের তালিকা
-const topicOptions = allSubjects.flatMap((subject) =>
-  subject.chapters.flatMap((chapter) =>
-    chapter.topics.map((topic) => ({
-      key: `${subject.slug}/${topic.slug}`,
-      label: `${subject.name} — ${topic.name}`,
-    })),
-  ),
-);
-
 export function NotesManager() {
+  const { allSubjects } = useSubjectsData();
+
+  // নোটের সাথে জুড়ে দেওয়ার জন্য টপিকের তালিকা
+  const topicOptions = useMemo(
+    () =>
+      allSubjects.flatMap((subject) =>
+        subject.chapters.flatMap((chapter) =>
+          chapter.topics.map((topic) => ({
+            key: `${subject.slug}/${topic.slug}`,
+            label: `${subject.name} — ${topic.name}`,
+          })),
+        ),
+      ),
+    [allSubjects],
+  );
+
   const {
     notes,
     loading,

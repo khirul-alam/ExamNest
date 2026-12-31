@@ -12,10 +12,6 @@ import {
 import type {
   ApiSubjectDetail,
 } from "@/lib/api/public-content";
-import {
-  getTopicContent,
-  getTopicRef,
-} from "@/lib/subjects-data";
 import type {
   Chapter,
   Subject,
@@ -73,27 +69,9 @@ export function TopicPageClient({
 
       if (cancelled) return;
 
-      // Live ডাটায় টপিক না পেলে পুরনো স্ট্যাটিক ডেমো-ডাটায় ফলব্যাক
+      // Live API-তে টপিকটি না পেলে missing দেখাই — ডেমো ফলব্যাক আর নেই
       if (!topicRes.ok) {
-        const ref = getTopicRef(subjectSlug, topicSlug);
-        if (ref) {
-          setState({
-            kind: "live",
-            subject: ref.subject,
-            chapter: ref.chapter,
-            topic: ref.topic,
-            content: getTopicContent(subjectSlug, topicSlug) ?? {
-              important: "",
-              content: "",
-              shortcut: "",
-              bcsNote: "",
-              previousQuestions: [],
-              practiceQuestions: [],
-            },
-          });
-        } else {
-          setState({ kind: "missing" });
-        }
+        setState({ kind: "missing" });
         return;
       }
 
@@ -118,7 +96,8 @@ export function TopicPageClient({
         questionCount: mcqsRes.ok ? mcqsRes.data.mcqs.length : topicDetail.mcqCount,
       };
 
-      // Live subject detail পেলে ব্যবহার করি; নাহলে স্ট্যাটিক fallback
+      // Live subject detail পেলে সেটা ব্যবহার করি; না পেলে placements থেকে
+      // একটি ন্যূনতম subject/chapter শেল বানাই (ডেমো ডাটা আর নেই)
       let subject: Subject;
       let chapter: Chapter;
       if (subjectRes.ok) {
@@ -145,13 +124,21 @@ export function TopicPageClient({
           };
         }
       } else {
-        const ref = getTopicRef(subjectSlug, topicSlug);
-        if (!ref) {
-          setState({ kind: "missing" });
-          return;
-        }
-        subject = ref.subject;
-        chapter = ref.chapter;
+        const placement = topicDetail.placements[0];
+        subject = {
+          slug: subjectSlug,
+          name: placement?.subjectName ?? subjectSlug,
+          icon: "📚",
+          color: "#0d6e4f",
+          chapters: [
+            {
+              slug: placement?.chapterSlug ?? "linked",
+              name: placement?.chapterName ?? "সংযুক্ত অধ্যায়",
+              topics: [topic],
+            },
+          ],
+        };
+        chapter = subject.chapters[0];
       }
 
       const content: TopicContent = {
@@ -168,7 +155,7 @@ export function TopicPageClient({
               correctIndex: m.correctIndex,
               explanation: m.explanation,
             }))
-          : getTopicContent(subjectSlug, topicSlug)?.practiceQuestions ?? [],
+          : [],
       };
 
       setState({ kind: "live", subject, chapter, topic, content });

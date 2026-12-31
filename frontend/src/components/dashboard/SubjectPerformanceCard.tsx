@@ -9,7 +9,7 @@ import { useStudyProgress } from "@/components/providers/StudyProgressPreviewPro
 import { classifySubject, MIN_ANSWERED_FOR_ANALYSIS, type SubjectStat } from "@/lib/analytics";
 import { toBanglaNumber } from "@/lib/pricing";
 import { getSubjectProgress } from "@/lib/subject-progress";
-import { allSubjects } from "@/lib/subjects-data";
+import { useSubjectsData } from "@/lib/api/subjects-store";
 
 type Props = {
   stats: SubjectStat[];
@@ -17,6 +17,7 @@ type Props = {
 
 export function SubjectPerformanceCard({ stats }: Props) {
   const progress = useStudyProgress();
+  const { allSubjects } = useSubjectsData();
 
   // যেসব বিষয়ে কনটেন্ট আছে অথবা অন্তত একটি প্রশ্নে উত্তর দেওয়া হয়েছে
   const rows = allSubjects

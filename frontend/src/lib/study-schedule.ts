@@ -1,5 +1,5 @@
 // frontend/src/lib/study-schedule.ts
-import { allSubjects, getSubject } from "@/lib/subjects-data";
+import type { Subject } from "@/lib/subjects-data";
 
 // ⚠️ সাপ্তাহিক রুটিন এখন শুধু এই ব্রাউজারে (localStorage) থাকে। ব্যাকএন্ড যুক্ত হলে অ্যাকাউন্টে যাবে।
 export const SCHEDULE_KEY = "examnest-weekly-schedule";
@@ -25,10 +25,12 @@ export const specialItems = [
 ] as const;
 
 // রুটিনে বেছে নেওয়ার সব অপশন (বিষয় + বিশেষ কাজ)
-export const scheduleOptions: { id: string; label: string }[] = [
-  ...allSubjects.map((subject) => ({ id: subject.slug, label: subject.name })),
-  ...specialItems.map((item) => ({ id: item.id, label: item.label })),
-];
+export function buildScheduleOptions(subjects: Subject[]): { id: string; label: string }[] {
+  return [
+    ...subjects.map((subject) => ({ id: subject.slug, label: subject.name })),
+    ...specialItems.map((item) => ({ id: item.id, label: item.label })),
+  ];
+}
 
 export function emptySchedule(): Schedule {
   return { sat: [], sun: [], mon: [], tue: [], wed: [], thu: [], fri: [] };
@@ -39,20 +41,20 @@ export function getTodayDayKey(today: Date): DayKey {
   return weekDays[(today.getDay() + 1) % 7].key;
 }
 
-function isKnownItem(id: string): boolean {
-  return specialItems.some((item) => item.id === id) || getSubject(id) !== undefined;
+function isKnownItem(id: string, subjects: Subject[]): boolean {
+  return specialItems.some((item) => item.id === id) || subjects.some((subject) => subject.slug === id);
 }
 
-export function getItemLabel(id: string): string | undefined {
-  return specialItems.find((item) => item.id === id)?.label ?? getSubject(id)?.name;
+export function getItemLabel(id: string, subjects: Subject[]): string | undefined {
+  return specialItems.find((item) => item.id === id)?.label ?? subjects.find((subject) => subject.slug === id)?.name;
 }
 
-export function getItemHref(id: string): string {
+export function getItemHref(id: string, subjects: Subject[]): string {
   return specialItems.find((item) => item.id === id)?.href ?? `/subjects/${id}`;
 }
 
 // ব্রাউজারে রাখা তথ্য বদলানো থাকতে পারে, তাই অজানা আইটেম বাদ দিয়ে ও পুনরাবৃত্তি সরিয়ে পড়া হয়
-export function loadSchedule(): Schedule {
+export function loadSchedule(subjects: Subject[] = []): Schedule {
   const schedule = emptySchedule();
   try {
     const raw = localStorage.getItem(SCHEDULE_KEY);
@@ -64,7 +66,7 @@ export function loadSchedule(): Schedule {
       const value = (data as Record<string, unknown>)[day.key];
       if (Array.isArray(value)) {
         schedule[day.key] = Array.from(
-          new Set(value.filter((id): id is string => typeof id === "string" && isKnownItem(id))),
+          new Set(value.filter((id): id is string => typeof id === "string" && isKnownItem(id, subjects))),
         );
       }
     }

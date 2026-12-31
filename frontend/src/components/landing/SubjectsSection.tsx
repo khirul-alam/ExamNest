@@ -5,11 +5,12 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { toBanglaNumber } from "@/lib/pricing";
 import { getSubjectStats } from "@/lib/subject-stats";
-import { allSubjects } from "@/lib/subjects-data";
 import { useActiveSubjects } from "@/hooks/use-active-subjects";
+import { useSubjectsData } from "@/lib/api/subjects-store";
 
 export function SubjectsSection() {
   const { activeSlugs } = useActiveSubjects();
+  const { allSubjects } = useSubjectsData();
 
   // এডমিন প্যানেল থেকে বন্ধ করা বিষয়টি কার্ড থেকে বাদ যায়
   const visibleSubjects = activeSlugs

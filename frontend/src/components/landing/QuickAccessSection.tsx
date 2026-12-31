@@ -4,11 +4,14 @@
 import Link from "next/link";
 import { ArrowRight, Lock } from "lucide-react";
 import { useAuthPreview } from "@/components/providers/AuthPreviewProvider";
-import { quickAccessItems } from "@/lib/quick-access";
+import { useSubjectsData } from "@/lib/api/subjects-store";
+import { buildQuickAccessItems } from "@/lib/quick-access";
 
 // Hero-র নিচের ছোট Quick Access Bar: নতুন ব্যবহারকারী এক ক্লিকে কাজ শুরু করতে পারেন
 export function QuickAccessSection() {
   const { isLoggedIn, isReady } = useAuthPreview();
+  const { allSubjects } = useSubjectsData();
+  const quickAccessItems = buildQuickAccessItems(allSubjects);
 
   return (
     // -mt: Hero-র নিচের অংশের ওপর সামান্য উঠে বসে

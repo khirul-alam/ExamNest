@@ -12,7 +12,7 @@ import {
 } from "@/lib/analytics";
 import { toBanglaNumber } from "@/lib/pricing";
 import { getSubjectModelTest } from "@/lib/subject-model-test";
-import { getSubject } from "@/lib/subjects-data";
+import { useSubjectsData } from "@/lib/api/subjects-store";
 
 export const strengthLabels: Record<Strength, { text: string; className: string }> = {
   strong: {
@@ -57,6 +57,7 @@ function MetricBar({ label, percent, text, color }: MetricProps) {
 
 export function SubjectAnalytics({ stats }: { stats: SubjectStat[] }) {
   const studyProgress = useStudyProgress();
+  const { getSubject } = useSubjectsData();
 
   return (
     <div>

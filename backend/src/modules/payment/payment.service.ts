@@ -6,6 +6,7 @@ import { Errors } from "../../lib/errors.js";
 import { activatePremium } from "../premium/premium.service.js";
 import { Plan } from "../plans/plan.model.js";
 import { PaymentOrder, type PaymentOrderDoc } from "./payment.model.js";
+import { createPayment, verifyPayment, type PaymentProvider, availableProviders } from "./payment-provider.js";
 
 // Better Auth-এর নেটিভ user কালেকশন থেকে নাম/ইমেইল (payment_orders-এ userId = user._id)
 async function userInfos(userIds: string[]): Promise<Map<string, { name: string | null; email: string | null }>> {
@@ -59,17 +60,44 @@ export type PaymentOrderView = {
   email?: string | null;
 };
 
-// নতুন অর্ডার তৈরি: providerOrderId জেনারেট করে DB-তে pending হিসেবে জমা
-export async function createOrder(userId: string, planId: string): Promise<PaymentOrderView> {
+// নতুন অর্ডার তৈরি: provider-এর সাথে পেমেন্ট সেশন/লেনদেন বানায়,
+// ফ্রন্টএন্ডকে গেটওয়ে চেকআউট URL দেয়। provider না দিলে ব্যবহারিক সবচেয়ে ভালো প্রদাতা
+// বা ডেভে mock ব্যবহার হয়।
+export async function createOrder(
+  userId: string,
+  planId: string,
+  requestedProvider?: string,
+): Promise<PaymentOrderView & { checkoutUrl: string }> {
   const price = await resolvePlanPrice(planId);
   if (!price) throw Errors.badRequest(`অজানা প্ল্যান: ${planId}`);
+
+  const provider: PaymentProvider =
+    requestedProvider && availableProviders().some((p) => p.id === requestedProvider)
+      ? (requestedProvider as PaymentProvider)
+      : "mock";
 
   const order = await PaymentOrder.create({
     userId,
     planId,
     amount: price,
+    provider,
     providerOrderId: randomUUID(),
   });
+
+  let checkoutUrl = order.checkoutUrl;
+  if (provider === "mock") {
+    checkoutUrl = order.checkoutUrl ?? null;
+  } else {
+    const payment = await createPayment(provider, {
+      amount: price,
+      orderId: order.providerOrderId,
+      returnUrl: `${process.env.CLIENT_URL ?? "http://localhost:3000"}/checkout/return?order=${order.providerOrderId}`,
+    });
+    order.providerPaymentId = payment.providerPaymentId;
+    order.checkoutUrl = payment.checkoutUrl;
+    await order.save();
+    checkoutUrl = payment.checkoutUrl;
+  }
 
   return {
     providerOrderId: order.providerOrderId,
@@ -79,7 +107,21 @@ export async function createOrder(userId: string, planId: string): Promise<Payme
     provider: order.provider,
     createdAt: order.createdAt,
     paidAt: order.paidAt,
+    checkoutUrl: checkoutUrl ?? "",
   };
+}
+
+// পরিশোধ-যাচাই: গেটওয়ে থেকে ফিরে এলে বা webhook পেলে এই ফাংশন ডাকা হয়
+export async function verifyAndCompleteOrder(providerOrderId: string): Promise<PaymentOrderView> {
+  const order = await PaymentOrder.findOne({ providerOrderId });
+  if (!order) throw Errors.missing("অর্ডারটি পাওয়া যায়নি");
+
+  if (order.provider !== "mock") {
+    const result = await verifyPayment(order.provider as PaymentProvider, order.providerPaymentId ?? "");
+    if (!result.paid) throw Errors.rule("পেমেন্ট এখনও সম্পন্ন হয়নি");
+  }
+
+  return completeOrder(providerOrderId);
 }
 
 // mock provider: সরাসরি paid করে ফেরত দেয় (ডেমো/ডেভলপমেন্টের জন্য)

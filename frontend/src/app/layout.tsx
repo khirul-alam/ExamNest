@@ -5,6 +5,7 @@ import "./globals.css";
 import { fontVariableClasses } from "./fonts";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { AuthPreviewProvider } from "@/components/providers/AuthPreviewProvider";
+import { SubjectsDataProvider } from "@/lib/api/subjects-store";
 import { StudyProgressPreviewProvider } from "@/components/providers/StudyProgressPreviewProvider";
 import { ServiceWorkerProvider } from "@/components/providers/ServiceWorkerProvider";
 import { SiteChrome } from "@/components/layout/SiteChrome";
@@ -55,16 +56,18 @@ export default function RootLayout({
         <ServiceWorkerProvider />
         <ThemeProvider>
           <AuthPreviewProvider>
-            <StudyProgressPreviewProvider>
-              {/*
-                SiteChrome বর্তমান পথ (usePathname) জানে। যেসব রুটের পথ বিল্ডের সময় জানা নেই
-                (যেমন /admin/subjects/[slug]), সেগুলোর জন্য Suspense দরকার, নইলে Next.js রুটটিকে
-                "blocking" বলে। ফলব্যাক শুধু জায়গা ধরে রাখে, যাতে পেজ লাফায় না।
-              */}
-              <Suspense fallback={<div className="flex-1" />}>
-                <SiteChrome>{children}</SiteChrome>
-              </Suspense>
-            </StudyProgressPreviewProvider>
+            <SubjectsDataProvider>
+              <StudyProgressPreviewProvider>
+                {/*
+                  SiteChrome বর্তমান পথ (usePathname) জানে। যেসব রুটের পথ বিল্ডের সময় জানা নেই
+                  (যেমন /admin/subjects/[slug]), সেগুলোর জন্য Suspense দরকার, নইলে Next.js রুটটিকে
+                  "blocking" বলে। ফলব্যাক শুধু জায়গা ধরে রাখে, যাতে পেজ লাফায় না।
+                */}
+                <Suspense fallback={<div className="flex-1" />}>
+                  <SiteChrome>{children}</SiteChrome>
+                </Suspense>
+              </StudyProgressPreviewProvider>
+            </SubjectsDataProvider>
           </AuthPreviewProvider>
         </ThemeProvider>
       </body>

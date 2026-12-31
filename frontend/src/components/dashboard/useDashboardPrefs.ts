@@ -9,6 +9,7 @@ import {
   saveDailyGoal,
 } from "@/lib/daily-goal";
 import { emptySchedule, loadSchedule, saveSchedule, type Schedule } from "@/lib/study-schedule";
+import type { Subject } from "@/lib/subjects-data";
 
 // দৈনিক MCQ লক্ষ্য (ব্রাউজারে সংরক্ষিত)
 export function useDailyGoal() {
@@ -28,12 +29,12 @@ export function useDailyGoal() {
 }
 
 // সাপ্তাহিক রুটিন (ব্রাউজারে সংরক্ষিত)
-export function useSchedule() {
+export function useSchedule(subjects: Subject[] = []) {
   const [schedule, setSchedule] = useState<Schedule>(emptySchedule);
 
   useEffect(() => {
-    setSchedule(loadSchedule());
-  }, []);
+    setSchedule(loadSchedule(subjects));
+  }, [subjects]);
 
   const update = useCallback((next: Schedule) => {
     setSchedule(next);
