@@ -39,7 +39,6 @@ export function cardsToSubjects(cards: ApiSubjectCard[]): Subject[] {
       icon: card.icon,
       color: card.color,
       chapters: card.chapters
-        .filter((chapter) => chapter.topics.length > 0)
         .sort((a, b) => a.order - b.order)
         .map((chapter) => ({
           slug: chapter.slug,

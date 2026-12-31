@@ -52,34 +52,39 @@ export function ChapterList({ subject }: { subject: Subject }) {
               {isOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
             </button>
 
-            {isOpen && (
-              <ul className="divide-y divide-border border-t border-border">
-                {chapter.topics.map((topic) => (
-                  <li key={topic.slug}>
-                    <Link
-                      href={`/subjects/${subject.slug}/${topic.slug}`}
-                      className="flex items-center justify-between px-4 py-3 transition-colors hover:bg-muted"
-                    >
-                      <span className="flex items-center gap-2 text-sm">
-                        {isLoggedIn && progress.isCompleted(subject.slug, topic.slug) ? (
-                          <CheckCircle2 size={16} className="shrink-0 text-emerald-600" />
-                        ) : (
-                          <Clock size={16} className="shrink-0 text-muted-foreground" />
-                        )}
-                        {topic.name}
-                        {isLoggedIn && progress.isBookmarked(subject.slug, topic.slug) && (
-                          <Bookmark size={13} className="text-amber-600" />
-                        )}
-                      </span>
-                      <span className="flex items-center gap-3 font-mono text-xs text-muted-foreground">
-                        {toBanglaNumber(topic.questionCount)} প্রশ্ন
-                        <ChevronRight size={14} />
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
+            {isOpen &&
+              (chapter.topics.length > 0 ? (
+                <ul className="divide-y divide-border border-t border-border">
+                  {chapter.topics.map((topic) => (
+                    <li key={topic.slug}>
+                      <Link
+                        href={`/subjects/${subject.slug}/${topic.slug}`}
+                        className="flex items-center justify-between px-4 py-3 transition-colors hover:bg-muted"
+                      >
+                        <span className="flex items-center gap-2 text-sm">
+                          {isLoggedIn && progress.isCompleted(subject.slug, topic.slug) ? (
+                            <CheckCircle2 size={16} className="shrink-0 text-emerald-600" />
+                          ) : (
+                            <Clock size={16} className="shrink-0 text-muted-foreground" />
+                          )}
+                          {topic.name}
+                          {isLoggedIn && progress.isBookmarked(subject.slug, topic.slug) && (
+                            <Bookmark size={13} className="text-amber-600" />
+                          )}
+                        </span>
+                        <span className="flex items-center gap-3 font-mono text-xs text-muted-foreground">
+                          {toBanglaNumber(topic.questionCount)} প্রশ্ন
+                          <ChevronRight size={14} />
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="border-t border-border px-4 py-3 text-sm text-muted-foreground">
+                  এই অধ্যায়ে এখনও কোনো টপিক যোগ করা হয়নি।
+                </p>
+              ))}
           </div>
         );
       })}
