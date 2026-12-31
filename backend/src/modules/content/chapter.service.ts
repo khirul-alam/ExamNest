@@ -52,7 +52,7 @@ export async function updateChapter(
   slug: string,
   patch: { name?: string; status?: "published" | "closed" },
 ) {
-  const chapter = await Chapter.findOne({ slug });
+  const chapter = await Chapter.findOne({ slug, deletedAt: { $exists: false } });
   if (!chapter) throw Errors.missing("অধ্যায় পাওয়া যায়নি");
   const before = chapter.toObject();
 
@@ -80,10 +80,10 @@ export async function updateChapter(
 }
 
 export async function moveChapter(ctx: Ctx, slug: string, dir: -1 | 1) {
-  const chapter = await Chapter.findOne({ slug }).lean();
+  const chapter = await Chapter.findOne({ slug, deletedAt: { $exists: false } }).lean();
   if (!chapter) throw Errors.missing("অধ্যায় পাওয়া যায়নি");
 
-  const list = await Chapter.find({ subjectSlug: chapter.subjectSlug }).sort({ order: 1 }).lean();
+  const list = await Chapter.find({ subjectSlug: chapter.subjectSlug, deletedAt: { $exists: false } }).sort({ order: 1 }).lean();
   const moves = computeMove(list, list.findIndex((c) => c.slug === slug), dir);
   if (!moves) throw Errors.rule("এই দিকে আর সরানো যাবে না");
 
