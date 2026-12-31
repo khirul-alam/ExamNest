@@ -19,14 +19,14 @@ export async function listChapters(subjectSlug?: string) {
 }
 
 export async function addChapter(ctx: Ctx, subjectSlug: string, rawName: string) {
-  const subject = await Subject.findOne({ slug: subjectSlug }).lean();
+  const subject = await Subject.findOne({ slug: subjectSlug, deletedAt: { $exists: false } }).lean();
   if (!subject) throw Errors.missing("বিষয় পাওয়া যায়নি");
 
   const name = rawName.trim();
   if (!name) throw Errors.rule("অধ্যায়ের নাম লিখুন");
   if (name.length > LIMITS.name) throw nameTooLong();
 
-  const last = await Chapter.findOne({ subjectSlug }).sort({ order: -1 }).lean();
+  const last = await Chapter.findOne({ subjectSlug, deletedAt: { $exists: false } }).sort({ order: -1 }).lean();
   const slug = `chapter-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
   const created = await Chapter.create({
     slug,
