@@ -105,8 +105,9 @@ export function SubjectsExplorer() {
 
   const filtered = allRows.filter((row) => {
     if (term && !getSearchMatch(row.subject, term).matched) return false;
-    if (content === "available" && row.stats.topics === 0) return false;
-    if (content === "coming" && row.stats.topics > 0) return false;
+    if (content === "available" && row.stats.chapters === 0 && row.stats.topics === 0)
+      return false;
+    if (content === "coming" && (row.stats.chapters > 0 || row.stats.topics > 0)) return false;
     if (content === "model-test" && !row.modelTest.available) return false;
     if (effectiveProgressFilter !== "all") {
       if (!row.progress || row.progress.total === 0) return false;
@@ -150,12 +151,12 @@ export function SubjectsExplorer() {
     {
       id: "available",
       label: "কনটেন্ট আছে",
-      count: visibleInfos.filter((i) => i.stats.topics > 0).length,
+      count: visibleInfos.filter((i) => i.stats.chapters > 0 || i.stats.topics > 0).length,
     },
     {
       id: "coming",
       label: "শীঘ্রই আসছে",
-      count: visibleInfos.filter((i) => i.stats.topics === 0).length,
+      count: visibleInfos.filter((i) => i.stats.chapters === 0 && i.stats.topics === 0).length,
     },
     {
       id: "model-test",
@@ -284,7 +285,7 @@ export function SubjectsExplorer() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {rows.map(({ subject, stats, modelTest, progress, hits }) => {
-            const hasContent = stats.topics > 0;
+            const hasContent = stats.chapters > 0 || stats.topics > 0;
             const progressLabel = progress ? progressLabels[progress.status] : null;
 
             // অগ্রগতি অনুযায়ী মূল বোতামের লেখা ও লিংক

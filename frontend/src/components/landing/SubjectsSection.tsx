@@ -40,7 +40,7 @@ export function SubjectsSection() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {visibleSubjects.map((subject) => {
             const stats = getSubjectStats(subject);
-            const hasContent = stats.topics > 0;
+            const hasContent = stats.chapters > 0 || stats.topics > 0;
 
             // কার্ডের তিনটি সংখ্যা
             const items = [
