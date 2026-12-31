@@ -1,4 +1,3 @@
-// backend/src/modules/content/chapter.service.ts
 import { writeAuditLog } from "../../lib/audit.js";
 import { toBanglaNumber } from "../../lib/bangla.js";
 import { Errors } from "../../lib/errors.js";
