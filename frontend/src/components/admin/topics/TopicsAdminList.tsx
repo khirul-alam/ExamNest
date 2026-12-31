@@ -100,8 +100,16 @@ export function TopicsAdminList() {
     setSort("recent");
   };
 
+  const handleNameChange = (name: string) => {
+    setForm((f) => ({ ...f, name }));
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!/^[a-z0-9-]+$/.test(form.slug)) {
+      notify({ ok: false, message: "স্লাগ শুধুমাত্র ছোট হাতের ইংরেজি অক্ষর, সংখ্যা ও হাইফেন হতে পারে" });
+      return;
+    }
     const outcome = await content.createTopic(form);
     if (outcome.ok && outcome.slug) {
       router.push(`/admin/topics/${outcome.slug}`);
@@ -138,7 +146,7 @@ export function TopicsAdminList() {
             <input
               id="topic-name"
               value={form.name}
-              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+              onChange={(e) => handleNameChange(e.target.value)}
               className={inputClass}
               placeholder="যেমন: ভাষা আন্দোলন"
             />
