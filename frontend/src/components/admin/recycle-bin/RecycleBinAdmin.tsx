@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Loader2, Search, Trash2, RefreshCw } from "lucide-react";
 import { apiFetch } from "@/lib/api/client";
+import { announceContentChange } from "@/lib/api/content-events";
 import { FlashMessage, formatDateTime, inputClass, useFlash, Modal } from "@/components/admin/shared/ui";
 import { useAdminContent } from "@/components/admin/AdminContentProvider";
 import { toBanglaDigits } from "@/lib/format";
@@ -119,6 +120,7 @@ export function RecycleBinAdmin() {
         Promise.resolve({ ok: true }),
         pendingAction === "restore" ? "পুনরুদ্ধার করা হয়েছে" : "স্থায়ীভাবে মুছে ফেলা হয়েছে",
       );
+      announceContentChange();
       void fetchItems();
     } else {
       setLoadError(res.message);

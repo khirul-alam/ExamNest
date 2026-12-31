@@ -101,19 +101,19 @@ export async function moveChapter(ctx: Ctx, slug: string, dir: -1 | 1) {
   return listChapters(chapter.subjectSlug);
 }
 
-// যে অধ্যায়ে টপিক যুক্ত আছে সেটি মোছা যাবে না
+// যে অধ্যায়ে টপিক যুক্ত আছে সেটি মোছা যাবে — সাথে যুক্ত টপিক-সংযোগও মোছে যায়
+// (টপিক নিজে মোছা যায় না; শুধু এই অধ্যায়ে যুক্ত ছিল, অন্য অধ্যায়ের সংযোগ থেকে যায়)
 export async function deleteChapter(ctx: Ctx, slug: string) {
   const chapter = await Chapter.findOne({ slug, deletedAt: { $exists: false } });
   if (!chapter) throw Errors.missing("অধ্যায় পাওয়া যায়নি");
 
-  const used = await ChapterTopic.countDocuments({ chapterSlug: slug });
-  if (used > 0) {
-    throw Errors.rule(`এই অধ্যায়ে ${toBanglaNumber(used)}টি টপিক যুক্ত আছে। আগে সেগুলো সরিয়ে নিন`);
-  }
+  const placed = await ChapterTopic.countDocuments({ chapterSlug: slug });
 
   const before = chapter.toObject();
   chapter.deletedAt = new Date();
   await chapter.save();
+  // এই অধ্যায়ে যুক্ত টপিক-সংযোগ সরিয়ে ফেলা (টপিক নিজে মোছা হয় না)
+  await ChapterTopic.deleteMany({ chapterSlug: slug });
   await writeAuditLog({
     actor: ctx.actor,
     req: ctx.req,
@@ -121,6 +121,6 @@ export async function deleteChapter(ctx: Ctx, slug: string) {
     entityType: "chapter",
     entityId: slug,
     before,
-    after: chapter.toObject(),
+    after: { ...chapter.toObject(), removedPlacements: placed },
   });
 }

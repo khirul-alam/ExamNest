@@ -270,29 +270,29 @@ export async function duplicateTopic(ctx: Ctx, slug: string) {
   return created.toObject();
 }
 
-// মোছা (soft delete): কোথাও যুক্ত বা MCQ থাকলে মোছা যায় না
+// মোছা (soft delete): টপিক মোছলে সঙ্গে যুক্ত অধ্যায়-সংযোগও মোছে যায়
+// (MCQ থাকলে মোছা যায় না, কারণ MCQ-গুলো পৃথকভাবে ব্যবসায়িত হয়)
 export async function deleteTopic(ctx: Ctx, slug: string) {
   const topic = await Topic.findOne({ slug, ...notDeleted });
   if (!topic) throw Errors.missing("টপিক পাওয়া যায়নি");
 
-  const places = await ChapterTopic.countDocuments({ topicSlug: slug });
-  if (places > 0) {
-    throw Errors.rule(`টপিকটি ${toBanglaNumber(places)}টি অধ্যায়ে যুক্ত। আগে সব সংযোগ সরান`);
-  }
   const mcqCount = await Mcq.countDocuments({ ...notDeleted, topicSlugs: slug });
   if (mcqCount > 0) {
     throw Errors.rule(`টপিকে ${toBanglaNumber(mcqCount)}টি MCQ যুক্ত আছে, তাই মোছা যায় না`);
   }
 
+  const before = topic.toObject();
   topic.deletedAt = new Date();
   await topic.save();
-
+  // টপিকটি যুক্ত ছিল এমন সব অধ্যায়-সংযোগ সরিয়ে ফেলা
+  const removedPlacements = await ChapterTopic.deleteMany({ topicSlug: slug });
   await writeAuditLog({
     actor: ctx.actor,
     req: ctx.req,
     action: "topic.delete",
     entityType: "topic",
     entityId: slug,
-    before: { name: topic.name },
+    before: { name: before.name },
+    after: { removedPlacements: removedPlacements.deletedCount },
   });
 }

@@ -17,6 +17,7 @@ import {
   getApiTopicDetail,
   type ApiSubjectCard,
 } from "./public-content";
+import { subscribeToContentChanges } from "./content-events";
 import { subjects as baseSubjects } from "@/lib/landing-data";
 import type {
   Chapter,
@@ -96,6 +97,10 @@ export function SubjectsDataProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     load();
+    const unsubscribe = subscribeToContentChanges(() => {
+      load();
+    });
+    return unsubscribe;
   }, [load]);
 
   const allSubjects = useMemo<Subject[]>(() => {

@@ -12,6 +12,7 @@ import type {
 } from "@/lib/admin/content-store";
 import type { ImportSuccess } from "@/lib/admin/mcq-import";
 import { apiFetch, seg } from "@/lib/api/client";
+import { announceContentChange } from "@/lib/api/content-events";
 import type { ContentStatus } from "@/lib/subjects-data";
 
 // প্রতিটি পরিবর্তনের ফল: সফল হলে (নতুন স্লাগ বা সংখ্যাসহ) ok, নইলে বাংলা বার্তা
@@ -118,6 +119,8 @@ export function AdminContentProvider({ children }: { children: React.ReactNode }
       if (!result.ok) return { ok: false, message: result.message };
       const reloadError = await load();
       if (reloadError) return { ok: false, message: STALE_MESSAGE };
+      // ইউজার সাইডে লাইভ ডেটা (cards, active subjects) সাথে সাথে আপডেট করতে পরিবর্তন ঘোষণা করা
+      announceContentChange();
       return { ok: true, ...(pick ? pick(result.data) : {}) };
     },
     [load],
